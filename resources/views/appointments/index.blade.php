@@ -167,9 +167,9 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">{{ __('appointments.medecin') }}</label>
-                        <select x-model="form.medecin_id" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500" :disabled="!form.service_id">
+                        <select x-model="form.medecin_id" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500" :disabled="!form.service_id || loadingDoctors">
                             <option value="">Sélectionner un médecin</option>
-                            <template x-for="medecin in filteredMedecins()" :key="medecin.id">
+                            <template x-for="medecin in availableDoctors" :key="medecin.id">
                                 <option :value="medecin.id" x-text="`Dr. ${medecin.name}`"></option>
                             </template>
                         </select>
@@ -248,7 +248,8 @@
             showCancelModal: false,
             selectedRdvId: null,
 
-            allMedecins: @json($medecins ?? []),
+            availableDoctors: [],
+            loadingDoctors: false,
 
             // Form Data
             form: {
@@ -261,15 +262,22 @@
             init() {
                 this.fetchAppointments();
                 
-                // Watch for service change to clear medecin
-                this.$watch('form.service_id', () => {
+                // Watch for service change to fetch medecins
+                this.$watch('form.service_id', async (newVal) => {
                     this.form.medecin_id = '';
+                    this.availableDoctors = [];
+                    if (!newVal) return;
+                    
+                    this.loadingDoctors = true;
+                    try {
+                        const response = await axios.get(`/api/services/${newVal}/doctors`);
+                        this.availableDoctors = response.data;
+                    } catch (error) {
+                        this.toast('Erreur lors du chargement des médecins', 'error');
+                    } finally {
+                        this.loadingDoctors = false;
+                    }
                 });
-            },
-
-            filteredMedecins() {
-                if (!this.form.service_id) return [];
-                return this.allMedecins.filter(m => m.service_id == this.form.service_id);
             },
 
             async fetchAppointments() {

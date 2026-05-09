@@ -109,9 +109,20 @@ class AppointmentApiController extends Controller
 
         $appointment->update(['statut' => $request->statut]);
 
-        // Envoyer le mail de notification
-        if (in_array($request->statut, ['accepted', 'rejected', 'cancelled_by_patient'])) {
+        // Envoyer les notifications
+        if (in_array($request->statut, ['accepted', 'rejected', 'completed', 'cancelled_by_patient'])) {
             try {
+                // Notifier le patient si le médecin change le statut
+                if (in_array($request->statut, ['accepted', 'rejected', 'completed'])) {
+                    $appointment->patient->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $request->statut));
+                }
+                
+                // Notifier le médecin si le patient annule
+                if ($request->statut === 'cancelled_by_patient') {
+                    $appointment->medecin->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $request->statut));
+                }
+
+                // Mail en fallback
                 \Illuminate\Support\Facades\Mail::to($appointment->patient->email)
                     ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $request->statut));
             } catch (\Exception $e) {

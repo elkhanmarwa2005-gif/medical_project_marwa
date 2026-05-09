@@ -11,7 +11,7 @@ Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('local
 
 Route::get('/', fn() => redirect()->route('dashboard'));
 
-Route::middleware(['auth', 'verified', \App\Http\Middleware\SetLocale::class])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('appointments', AppointmentController::class);
@@ -44,6 +44,10 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\SetLocale::class])->
         // Patient Endpoints
         Route::get('/documents', [\App\Http\Controllers\Api\DocumentApiController::class, 'index'])->name('documents.index');
         Route::post('/documents', [\App\Http\Controllers\Api\DocumentApiController::class, 'store'])->name('documents.store');
+        
+        Route::get('/services/{service}/doctors', function (\App\Models\Service $service) {
+            return response()->json($service->users()->where('role', 'medecin')->get(['id', 'name', 'specialite']));
+        })->name('services.doctors');
     });
 
     // PDF Download
