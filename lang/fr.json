@@ -33,5 +33,10 @@
     "appointments.confirm_delete": "Oui, Annuler",
     "appointments.created_success": "Le rendez-vous a été créé avec succès et un email de confirmation a été envoyé.",
     "appointments.updated_success": "Le rendez-vous a été mis à jour avec succès.",
-    "appointments.deleted_success": "Le rendez-vous a été supprimé avec succès."
+    "appointments.deleted_success": "Le rendez-vous a été supprimé avec succès.",
+    "appointments.status.pending": "En attente",
+    "appointments.status.accepted": "Accepté",
+    "appointments.status.rejected": "Refusé",
+    "appointments.status.cancelled_by_patient": "Annulé par le patient",
+    "appointments.status.completed": "Terminé"
 }
