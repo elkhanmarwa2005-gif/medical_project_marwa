@@ -9,7 +9,9 @@ class Document extends Model
     protected $fillable = [
         'user_id',
         'title',
+        'original_name',
         'file_path',
+        'mime_type',
         'type',
         'notes'
     ];

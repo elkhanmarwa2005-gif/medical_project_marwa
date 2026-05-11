@@ -38,13 +38,18 @@ class DocumentApiController extends Controller
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120', // 5MB max
         ]);
 
-        $path = $request->file('file')->store('documents', 'public');
+        $file = $request->file('file');
+        $originalName = $file->getClientOriginalName();
+        $mimeType = $file->getMimeType();
+        $path = $file->store('documents', 'public');
 
         $doc = Document::create([
             'user_id' => $request->user()->id,
             'title' => $request->title,
-            'type' => $request->type,
+            'original_name' => $originalName,
             'file_path' => $path,
+            'mime_type' => $mimeType,
+            'type' => $request->type,
             'notes' => $request->notes,
         ]);
 
@@ -59,5 +64,21 @@ class DocumentApiController extends Controller
                 'date_formatted' => $doc->created_at->format('d/m/Y')
             ]
         ], 201);
+    }
+
+    public function destroy(Request $request, $id)
+    {
+        $document = Document::where('user_id', $request->user()->id)->findOrFail($id);
+
+        // Delete physical file
+        if ($document->file_path) {
+            Storage::disk('public')->delete($document->file_path);
+        }
+
+        $document->delete();
+
+        return response()->json([
+            'message' => 'Document supprimé avec succès'
+        ]);
     }
 }

@@ -27,10 +27,11 @@ class AppointmentStatusUpdated extends Mailable
     public function envelope(): Envelope
     {
         $subject = match($this->statusAction) {
-            'accepted' => 'Confirmation de votre rendez-vous',
-            'rejected' => 'Annulation de votre rendez-vous par le médecin',
-            'cancelled' => 'Confirmation d\'annulation de votre rendez-vous',
-            default => 'Mise à jour de votre rendez-vous'
+            'accepted' => 'Confirmation de rendez-vous - MediCare',
+            'rejected' => 'Annulation de rendez-vous (Refus) - MediCare',
+            'cancelled_by_patient' => 'Annulation de rendez-vous par le patient - MediCare',
+            'completed' => 'Consultation terminée - MediCare',
+            default => 'Mise à jour de votre rendez-vous - MediCare'
         };
 
         return new Envelope(

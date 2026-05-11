@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() == 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,17 +14,33 @@
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
         .sidebar { transition: all 0.3s ease; }
         .stat-card:hover { transform: translateY(-5px); }
+        [x-cloak] { display: none !important; }
+        
+        /* RTL Adjustments */
+        html[dir="rtl"] .ml-auto { margin-right: auto; margin-left: 0; }
+        html[dir="rtl"] .mr-2 { margin-left: 0.5rem; margin-right: 0; }
+        html[dir="rtl"] .border-l { border-right-width: 1px; border-left-width: 0; }
+        html[dir="rtl"] .pl-6 { padding-right: 1.5rem; padding-left: 0; }
     </style>
+
+    <script>
+        window.translations = @json($jsTranslations ?? []);
+        
+        window.__ = function(key) {
+            return window.translations[key] || key;
+        }
+    </script>
 </head>
 <body class="font-sans antialiased text-gray-900 bg-slate-50 flex h-screen overflow-hidden">
 
     <!-- Sidebar -->
-    <aside class="w-64 bg-white shadow-xl hidden md:flex flex-col sidebar z-20">
+    <aside class="w-64 flex-shrink-0 bg-white shadow-xl hidden md:flex flex-col sidebar z-20">
         <div class="h-16 flex items-center justify-center border-b border-gray-100 px-4">
             <i class="fa-solid fa-staff-snake text-emerald-600 text-2xl mr-2"></i>
             <span class="text-xl font-bold text-gray-800 tracking-tight">MediCare</span>
@@ -33,25 +49,25 @@
         <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('dashboard') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                 <i class="fa-solid fa-chart-pie w-5 text-center {{ request()->routeIs('dashboard') ? 'text-emerald-600' : 'text-gray-400' }}"></i>
-                {{ __('nav.dashboard') ?? 'Dashboard' }}
+                {{ __('nav.dashboard') }}
             </a>
             
             <a href="{{ route('appointments.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('appointments.*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                 <i class="fa-solid fa-calendar-check w-5 text-center {{ request()->routeIs('appointments.*') ? 'text-emerald-600' : 'text-gray-400' }}"></i>
-                {{ __('nav.appointments') ?? 'Rendez-vous' }}
+                {{ __('nav.appointments') }}
             </a>
 
             @if(auth()->user()->isPatient())
             <a href="{{ route('documents.view') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('documents.*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                 <i class="fa-solid fa-folder-open w-5 text-center {{ request()->routeIs('documents.*') ? 'text-emerald-600' : 'text-gray-400' }}"></i>
-                Mes Documents
+                {{ __('nav.documents') }}
             </a>
             @endif
 
             @if(auth()->user()->isMedecin())
             <a href="{{ route('doctor.schedule') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('doctor.schedule') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                 <i class="fa-solid fa-calendar-days w-5 text-center {{ request()->routeIs('doctor.schedule') ? 'text-emerald-600' : 'text-gray-400' }}"></i>
-                Agenda & Dispos
+                {{ __('Agenda & Dispos') }}
             </a>
             @endif
         </nav>
@@ -61,14 +77,14 @@
                 @csrf
                 <button type="submit" class="w-full flex items-center gap-3 px-3 py-2.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium">
                     <i class="fa-solid fa-arrow-right-from-bracket w-5 text-center"></i>
-                    {{ __('nav.logout') ?? 'Déconnexion' }}
+                    {{ __('nav.logout') }}
                 </button>
             </form>
         </div>
     </aside>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col h-full relative overflow-hidden">
+    <div class="flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
         
         <!-- Header -->
         <header class="h-16 bg-white/80 backdrop-blur-md shadow-sm border-b border-gray-100 flex items-center justify-between px-6 z-10 sticky top-0">
@@ -113,7 +129,7 @@
                                 </div>
                             </template>
                             <div x-show="notifications.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm">
-                                Aucune notification.
+                                {{ __('Aucune notification.') }}
                             </div>
                         </div>
                     </div>
@@ -125,15 +141,17 @@
                         {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
                     </div>
                     <div class="hidden md:block text-sm">
-                        <p class="font-bold text-gray-800 leading-tight">{{ auth()->user()->name ?? 'User' }}</p>
-                        <p class="text-gray-500 text-xs">{{ auth()->user()->isMedecin() ? 'Médecin' : 'Patient' }}</p>
+                        <p class="font-bold text-gray-800 leading-tight">
+                            {{ auth()->user()->isMedecin() ? __('common.dr') . ' ' : '' }}{{ auth()->user()->name }}
+                        </p>
+                        <p class="text-gray-500 text-xs">{{ auth()->user()->isMedecin() ? __('Médecin') : __('Patient') }}</p>
                     </div>
                 </div>
             </div>
         </header>
 
         <!-- Page Content -->
-        <main class="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-6">
+        <main id="main-content" class="flex-1 min-w-0 overflow-x-hidden overflow-y-auto bg-slate-50 p-6">
             
             @if(session('success'))
             <div class="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg shadow-sm flex items-start">
@@ -146,7 +164,7 @@
             <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm">
                 <div class="flex items-start mb-2">
                     <i class="fa-solid fa-circle-exclamation text-red-500 mt-0.5 mr-3"></i>
-                    <p class="text-red-700 font-bold">Oops! Il y a des erreurs :</p>
+                    <p class="text-red-700 font-bold">{{ __('Oops! Il y a des erreurs :') }}</p>
                 </div>
                 <ul class="list-disc list-inside text-red-600 text-sm ml-7">
                     @foreach($errors->all() as $error)
@@ -161,13 +179,17 @@
         
         <!-- Footer -->
         <footer class="bg-white border-t border-gray-100 py-4 px-6 text-center text-sm text-gray-500">
-            &copy; {{ date('Y') }} MediCare. {{ __('nav.rights') ?? 'Tous droits réservés.' }}
+            &copy; {{ date('Y') }} MediCare. {{ __('nav.rights') }}
         </footer>
     </div>
     
     @stack('scripts')
     
     <script>
+        // Set CSRF token for Axios
+        window.axios.defaults.headers.common['X-CSRF-TOKEN'] = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        window.axios.defaults.withCredentials = true;
+
         document.addEventListener('alpine:init', () => {
             Alpine.data('notificationsManager', () => ({
                 notifications: [],
@@ -202,6 +224,80 @@
                 }
             }));
         });
+
+        // SPA-like navigation targeting #main-content
+        async function navigate(url) {
+            try {
+                const response = await axios.get(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const newDoc = new DOMParser().parseFromString(response.data, 'text/html');
+                
+                const main = document.getElementById('main-content');
+                const newMain = newDoc.getElementById('main-content');
+                
+                if (main && newMain) {
+                    main.innerHTML = newMain.innerHTML;
+                    
+                    // 1. Re-execute scripts inside main first
+                    const scripts = Array.from(main.querySelectorAll('script'));
+                    for (const oldScript of scripts) {
+                        const newScript = document.createElement('script');
+                        if (oldScript.src) {
+                            newScript.src = oldScript.src;
+                        } else {
+                            newScript.textContent = oldScript.textContent;
+                        }
+                        oldScript.parentNode.replaceChild(newScript, oldScript);
+                    }
+                    
+                    // 2. Now initialize Alpine for the new content
+                    if (window.Alpine) {
+                        window.Alpine.initTree(main);
+                    }
+                    
+                    document.title = newDoc.title;
+                    history.pushState(null, '', url);
+
+                    // Update active classes on sidebar
+                    document.querySelectorAll('.sidebar a').forEach(link => {
+                        link.classList.remove('bg-emerald-50', 'text-emerald-700', 'font-semibold');
+                        link.classList.add('text-gray-600', 'hover:bg-gray-50', 'hover:text-gray-900');
+                        link.querySelector('i').classList.remove('text-emerald-600');
+                        link.querySelector('i').classList.add('text-gray-400');
+                        if (link.href === url.split('?')[0]) {
+                            link.classList.add('bg-emerald-50', 'text-emerald-700', 'font-semibold');
+                            link.classList.remove('text-gray-600', 'hover:bg-gray-50', 'hover:text-gray-900');
+                            link.querySelector('i').classList.add('text-emerald-600');
+                            link.querySelector('i').classList.remove('text-gray-400');
+                        }
+                    });
+
+                    // Fire event for charts/scripts re-init
+                    window.dispatchEvent(new Event('content-loaded'));
+                } else {
+                    document.body.innerHTML = newDoc.body.innerHTML;
+                    document.title = newDoc.title;
+                    history.pushState(null, '', url);
+                }
+            } catch(e) {
+                window.location.href = url;
+            }
+        }
+
+        document.addEventListener('click', async e => {
+            const a = e.target.closest('a');
+            if (a && a.hostname === window.location.hostname && !a.target && !a.hasAttribute('download') && !a.href.includes('pdf')) {
+                e.preventDefault();
+                // Special handling for language links
+                if (a.href.includes('/locale/')) {
+                    await axios.get(a.href); // Let axios follow redirect and set session
+                    window.location.reload(); // Reload softly to update all translations in header/sidebar
+                } else {
+                    navigate(a.href);
+                }
+            }
+        });
+
+        window.addEventListener('popstate', () => navigate(window.location.href));
     </script>
 </body>
 </html>

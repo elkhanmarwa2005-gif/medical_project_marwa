@@ -53,22 +53,24 @@ class Appointment extends Model
     public function statutLabel(): string
     {
         return match($this->statut) {
-            'en_attente' => __('appointments.status.pending'),
-            'confirme'   => __('appointments.status.confirmed'),
-            'annule'     => __('appointments.status.cancelled'),
-            'termine'    => __('appointments.status.done'),
-            default      => $this->statut,
+            'pending'   => __('appointments.status.pending'),
+            'accepted'  => __('appointments.status.accepted'),
+            'rejected'  => __('appointments.status.rejected'),
+            'completed' => __('appointments.status.completed'),
+            'cancelled_by_patient' => __('appointments.status.cancelled_by_patient'),
+            default     => $this->statut,
         };
     }
 
     public function statutColor(): string
     {
         return match($this->statut) {
-            'en_attente' => 'yellow',
-            'confirme'   => 'green',
-            'annule'     => 'red',
-            'termine'    => 'blue',
-            default      => 'gray',
+            'pending'   => 'yellow',
+            'accepted'  => 'green',
+            'rejected'  => 'red',
+            'completed' => 'blue',
+            'cancelled_by_patient' => 'gray',
+            default     => 'gray',
         };
     }
 }

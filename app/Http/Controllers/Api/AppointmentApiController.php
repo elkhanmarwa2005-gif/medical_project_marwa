@@ -11,25 +11,35 @@ class AppointmentApiController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $isMedecin = $user->isMedecin() ?? false;
+        
+        if (!$user) {
+            return response()->json(['data' => [], 'message' => 'Unauthenticated'], 401);
+        }
+
+        $isAdmin = $user->role === 'admin';
+        $isMedecin = $user->isMedecin();
         
         $search = $request->query('search');
         $status = $request->query('status');
         $sort = $request->query('sort', 'date_rdv');
         $direction = $request->query('direction', 'desc');
 
-        $query = Appointment::with(['patient', 'medecin', 'service'])
-            ->when(!$isMedecin, fn($q) => $q->where('user_id', $user->id))
-            ->when($isMedecin, fn($q) => $q->where('medecin_id', $user->id));
+        $query = Appointment::with(['patient', 'medecin', 'service']);
+
+        // Scope the query based on role
+        if (!$isAdmin) {
+            if ($isMedecin) {
+                $query->where('medecin_id', $user->id);
+            } else {
+                $query->where('user_id', $user->id);
+            }
+        }
 
         if ($search) {
-            $query->where(function ($q) use ($search, $isMedecin) {
-                if ($isMedecin) {
-                    $q->whereHas('patient', fn($q) => $q->where('name', 'like', "%{$search}%"));
-                } else {
-                    $q->whereHas('medecin', fn($q) => $q->where('name', 'like', "%{$search}%"));
-                }
-                $q->orWhereHas('service', fn($q) => $q->where('nom', 'like', "%{$search}%"))
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('patient', fn($pq) => $pq->where('name', 'like', "%{$search}%"))
+                  ->orWhereHas('medecin', fn($mq) => $mq->where('name', 'like', "%{$search}%"))
+                  ->orWhereHas('service', fn($sq) => $sq->where('nom', 'like', "%{$search}%"))
                   ->orWhere('motif', 'like', "%{$search}%");
             });
         }
@@ -57,7 +67,7 @@ class AppointmentApiController extends Controller
                     'accepted' => 'green',
                     'rejected' => 'red',
                     'cancelled_by_patient' => 'gray',
-                    'completed' => 'emerald',
+                    'completed' => 'blue',
                     default => 'gray',
                 }
             ];
@@ -109,30 +119,99 @@ class AppointmentApiController extends Controller
 
         $appointment->update(['statut' => $request->statut]);
 
-        // Envoyer les notifications
-        if (in_array($request->statut, ['accepted', 'rejected', 'completed', 'cancelled_by_patient'])) {
-            try {
-                // Notifier le patient si le médecin change le statut
-                if (in_array($request->statut, ['accepted', 'rejected', 'completed'])) {
-                    $appointment->patient->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $request->statut));
-                }
-                
-                // Notifier le médecin si le patient annule
-                if ($request->statut === 'cancelled_by_patient') {
-                    $appointment->medecin->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $request->statut));
-                }
-
-                // Mail en fallback
+        // Envoyer les emails
+        try {
+            if (in_array($request->statut, ['accepted', 'rejected', 'completed'])) {
+                // Notifier le patient
                 \Illuminate\Support\Facades\Mail::to($appointment->patient->email)
                     ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $request->statut));
-            } catch (\Exception $e) {
-                // Ne pas bloquer si erreur mail
             }
+            
+            if ($request->statut === 'cancelled_by_patient') {
+                // Notifier le médecin
+                \Illuminate\Support\Facades\Mail::to($appointment->medecin->email)
+                    ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $request->statut));
+            }
+        } catch (\Exception $e) {
+            // Log error if needed, but don't crash
         }
 
         return response()->json([
             'message' => __('appointments.updated_success'),
             'statut' => $appointment->statut
         ]);
+    }
+    public function availableDoctors(Request $request)
+    {
+        $request->validate([
+            'date' => 'required|date',
+            'service_id' => 'required|exists:services,id'
+        ]);
+
+        $date = \Carbon\Carbon::parse($request->date);
+        $dayOfWeek = strtolower($date->format('l'));
+
+        // Fetch doctors for this service who have availability for this day of week
+        $doctors = \App\Models\User::where('role', 'medecin')
+            ->where('service_id', $request->service_id)
+            ->whereHas('availabilities', function($q) use ($dayOfWeek) {
+                $q->where('day_of_week', $dayOfWeek)
+                  ->where('is_available', true);
+            })
+            ->get(['id', 'name', 'specialite']);
+
+        return response()->json($doctors);
+    }
+
+    public function availableSlots(Request $request)
+    {
+        $request->validate([
+            'date' => 'required|date',
+            'medecin_id' => 'required|exists:users,id'
+        ]);
+
+        $date = \Carbon\Carbon::parse($request->date);
+        $dayOfWeek = strtolower($date->format('l'));
+
+        // 1. Get doctor's availability for that day
+        $availability = \App\Models\Availability::where('user_id', $request->medecin_id)
+            ->where('day_of_week', $dayOfWeek)
+            ->where('is_available', true)
+            ->first();
+
+        if (!$availability) {
+            return response()->json([]);
+        }
+
+        // 2. Generate 30-min slots
+        $start = \Carbon\Carbon::parse($date->format('Y-m-d') . ' ' . $availability->start_time);
+        $end = \Carbon\Carbon::parse($date->format('Y-m-d') . ' ' . $availability->end_time);
+        
+        $slots = [];
+        $current = clone $start;
+
+        // 3. Get existing appointments for that doctor on that date
+        $existingRdv = Appointment::where('medecin_id', $request->medecin_id)
+            ->whereDate('date_rdv', $date->format('Y-m-d'))
+            ->whereIn('statut', ['pending', 'accepted', 'completed'])
+            ->get()
+            ->pluck('date_rdv')
+            ->map(fn($d) => $d->format('H:i'))
+            ->toArray();
+
+        while ($current < $end) {
+            $timeStr = $current->format('H:i');
+            
+            // Exclude if already booked OR if it's today and the time has passed
+            $isPast = ($date->isToday() && $current->isPast());
+            
+            if (!in_array($timeStr, $existingRdv) && !$isPast) {
+                $slots[] = $timeStr;
+            }
+            
+            $current->addMinutes(30);
+        }
+
+        return response()->json($slots);
     }
 }

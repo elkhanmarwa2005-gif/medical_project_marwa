@@ -22,17 +22,48 @@ class AppointmentStatusNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database']; // Keeping it strictly database for real-time badge
+        return ['database', 'mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $statusLabel = __("appointments.status.{$this->status}");
+        $url = url('/appointments');
+        
+        $message = (new MailMessage)
+                    ->subject(__('Mise à jour de votre rendez-vous'))
+                    ->greeting(__('Bonjour') . ' ' . ($notifiable->name ?? '') . ',');
+                    
+        if ($notifiable->isMedecin()) {
+            $message->line(__('notification.patient_cancelled', [
+                'patient' => $this->appointment->patient->name,
+                'date' => $this->appointment->date_rdv->format('d/m/Y H:i')
+            ]));
+        } else {
+            $message->line(__('notification.status_updated', [
+                'date' => $this->appointment->date_rdv->format('d/m/Y H:i'),
+                'status' => $statusLabel
+            ]));
+        }
+
+        return $message->action(__('Voir mes rendez-vous'), $url)
+                       ->line(__('Merci de votre confiance !'));
     }
 
     public function toArray(object $notifiable): array
     {
         $statusLabel = __("appointments.status.{$this->status}");
         
-        $message = "Le rendez-vous du {$this->appointment->date_rdv->format('d/m/Y H:i')} est maintenant : {$statusLabel}.";
-        
         if ($notifiable->isMedecin()) {
-            $message = "Le patient {$this->appointment->patient->name} a annulé son rendez-vous du {$this->appointment->date_rdv->format('d/m/Y H:i')}.";
+            $message = __('notification.patient_cancelled', [
+                'patient' => $this->appointment->patient->name,
+                'date' => $this->appointment->date_rdv->format('d/m/Y H:i')
+            ]);
+        } else {
+            $message = __('notification.status_updated', [
+                'date' => $this->appointment->date_rdv->format('d/m/Y H:i'),
+                'status' => $statusLabel
+            ]);
         }
 
         return [

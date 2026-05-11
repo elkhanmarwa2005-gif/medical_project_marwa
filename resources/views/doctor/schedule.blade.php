@@ -17,30 +17,52 @@
             <i class="fa-solid fa-clock text-emerald-500"></i> Mes Disponibilités
         </h2>
 
-        <form @submit.prevent="saveAvailabilities" class="space-y-4">
-            <template x-for="(day, index) in days" :key="day.id">
-                <div class="p-4 rounded-xl border transition-colors" :class="day.is_available ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-100 bg-gray-50'">
+        @php
+            $days = [
+                ['id' => 'monday', 'name' => 'Lundi'],
+                ['id' => 'tuesday', 'name' => 'Mardi'],
+                ['id' => 'wednesday', 'name' => 'Mercredi'],
+                ['id' => 'thursday', 'name' => 'Jeudi'],
+                ['id' => 'friday', 'name' => 'Vendredi'],
+                ['id' => 'saturday', 'name' => 'Samedi'],
+                ['id' => 'sunday', 'name' => 'Dimanche'],
+            ];
+            $availabilities = auth()->user()->availabilities;
+        @endphp
+
+        <form @submit.prevent="submitForm" class="space-y-4">
+            @csrf
+            @foreach($days as $index => $day)
+                @php
+                    $av = $availabilities->where('day_of_week', $day['id'])->first();
+                    $isAvailable = $av ? $av->is_available : in_array($day['id'], ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']);
+                    $start = $av ? substr($av->start_time, 0, 5) : '09:00';
+                    $end = $av ? substr($av->end_time, 0, 5) : '17:00';
+                @endphp
+                <div x-data="{ available: {{ $isAvailable ? 'true' : 'false' }} }" class="p-4 rounded-xl border transition-colors" :class="available ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-100 bg-gray-50'">
                     <div class="flex items-center justify-between mb-3">
                         <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" x-model="day.is_available" class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4">
-                            <span class="font-semibold text-gray-700 capitalize" x-text="day.name"></span>
+                            <input type="checkbox" name="availabilities[{{ $index }}][is_available]" x-model="available" value="1" {{ $isAvailable ? 'checked' : '' }} class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4">
+                            <input type="hidden" name="availabilities[{{ $index }}][day_of_week]" value="{{ $day['id'] }}">
+                            <span class="font-semibold text-gray-700 capitalize">{{ $day['name'] }}</span>
                         </label>
                     </div>
                     
-                    <div x-show="day.is_available" class="flex items-center gap-2" x-transition>
-                        <input type="time" x-model="day.start_time" required class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-emerald-500 focus:border-emerald-500">
+                    <div x-show="available" class="flex items-center gap-2" x-transition>
+                        <input type="time" name="availabilities[{{ $index }}][start_time]" value="{{ $start }}" :required="available" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-emerald-500 focus:border-emerald-500">
                         <span class="text-gray-400 text-sm">à</span>
-                        <input type="time" x-model="day.end_time" required class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-emerald-500 focus:border-emerald-500">
+                        <input type="time" name="availabilities[{{ $index }}][end_time]" value="{{ $end }}" :required="available" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-emerald-500 focus:border-emerald-500">
                     </div>
-                    <div x-show="!day.is_available" class="text-xs text-gray-400 font-medium italic">
+                    <div x-show="!available" class="text-xs text-gray-400 font-medium italic">
                         Indisponible ce jour
                     </div>
                 </div>
-            </template>
+            @endforeach
 
-            <button type="submit" :disabled="saving" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors flex justify-center items-center gap-2 disabled:opacity-50">
+            <button type="submit" :disabled="saving" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors flex justify-center items-center gap-2 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                <i x-show="!saving" class="fa-solid fa-floppy-disk"></i>
                 <i x-show="saving" class="fa-solid fa-spinner fa-spin"></i>
-                Enregistrer les horaires
+                <span x-text="saving ? 'Enregistrement...' : 'Enregistrer les horaires'"></span>
             </button>
         </form>
     </div>
@@ -97,28 +119,63 @@
                 }
             },
 
-            async saveAvailabilities() {
+            async submitForm(e) {
+                const formData = new FormData(e.target);
                 this.saving = true;
                 
-                let payload = this.days.map(d => ({
-                    day_of_week: d.id,
-                    start_time: d.start_time,
-                    end_time: d.end_time,
-                    is_available: d.is_available
-                }));
-
                 try {
-                    const res = await axios.post('{{ route("api.doctor.availabilities.save") }}', { availabilities: payload });
-                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: res.data.message, showConfirmButton: false, timer: 3000 });
+                    const response = await axios.post('{{ route("doctor.availabilities.store") }}', formData);
+                    
+                    // Show success toast
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: response.data.message,
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true
+                    });
+
+                    // Update local state and calendar
+                    await this.fetchAvailabilities();
+                    this.updateCalendarBusinessHours();
+                    this.calendar.refetchEvents();
+
                 } catch (error) {
-                    Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Erreur de sauvegarde', showConfirmButton: false, timer: 3000 });
+                    Swal.fire('Erreur', 'Impossible d\'enregistrer les disponibilités', 'error');
                 } finally {
                     this.saving = false;
                 }
             },
 
+            updateCalendarBusinessHours() {
+                if (!this.calendar) return;
+                
+                const bHours = this.days.filter(d => d.is_available).map(d => {
+                    let dayNum = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(d.id);
+                    return {
+                        daysOfWeek: [dayNum],
+                        startTime: d.start_time,
+                        endTime: d.end_time
+                    };
+                });
+                
+                this.calendar.setOption('businessHours', bHours);
+            },
+
             initCalendar() {
                 const calendarEl = document.getElementById('calendar');
+                
+                // Map local days to FullCalendar businessHours format
+                let bHours = this.days.filter(d => d.is_available).map(d => {
+                    let dayNum = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(d.id);
+                    return {
+                        daysOfWeek: [dayNum],
+                        startTime: d.start_time,
+                        endTime: d.end_time
+                    };
+                });
                 
                 this.calendar = new FullCalendar.Calendar(calendarEl, {
                     initialView: 'timeGridWeek',
@@ -131,6 +188,8 @@
                     slotMinTime: '08:00:00',
                     slotMaxTime: '20:00:00',
                     allDaySlot: false,
+                    businessHours: bHours,
+                    selectConstraint: 'businessHours',
                     events: '{{ route("api.doctor.events") }}',
                     eventClick: function(info) {
                         const props = info.event.extendedProps;
@@ -158,6 +217,8 @@
     .fc-theme-standard td, .fc-theme-standard th { border-color: #f1f5f9; }
     .fc-col-header-cell { background-color: #f8fafc; padding: 8px 0; font-size: 0.875rem; text-transform: uppercase; color: #64748b; }
     .fc-v-event { border-radius: 6px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 2px 4px; font-size: 0.75rem; }
+    .fc-bg-event { opacity: 0.8 !important; }
+    .fc-event-main { font-weight: 500; }
     .fc-button-primary { background-color: #10b981 !important; border-color: #10b981 !important; text-transform: capitalize; }
     .fc-button-primary:hover { background-color: #059669 !important; border-color: #059669 !important; }
     .fc-button-active { background-color: #047857 !important; border-color: #047857 !important; }

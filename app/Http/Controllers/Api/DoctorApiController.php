@@ -51,7 +51,47 @@ class DoctorApiController extends Controller
             ];
         });
 
-        return response()->json($events);
+        // Fetch availabilities
+        $availabilities = \App\Models\Availability::where('user_id', $user->id)
+            ->where('is_available', true)
+            ->get();
+
+        $availabilityEvents = [];
+        
+        // FullCalendar sends 'start' and 'end' as ISO strings
+        // We iterate through the period to create explicit events
+        try {
+            $period = \Carbon\CarbonPeriod::create(
+                \Carbon\Carbon::parse($start)->startOfDay(), 
+                \Carbon\Carbon::parse($end)->endOfDay()
+            );
+
+            foreach ($period as $date) {
+                $dayName = strtolower($date->format('l'));
+                $av = $availabilities->where('day_of_week', $dayName)->first();
+                
+                if ($av) {
+                    $availabilityEvents[] = [
+                        'title' => 'Disponible',
+                        'start' => $date->format('Y-m-d') . 'T' . substr($av->start_time, 0, 8),
+                        'end' => $date->format('Y-m-d') . 'T' . substr($av->end_time, 0, 8),
+                        'display' => 'background',
+                        'backgroundColor' => '#dcfce7', // bg-emerald-100
+                        'allDay' => false
+                    ];
+                }
+            }
+        } catch (\Exception $e) {
+            // Fallback or log
+        }
+
+        // Merge both
+        $allEvents = $events->toArray();
+        foreach ($availabilityEvents as $avEvent) {
+            $allEvents[] = $avEvent;
+        }
+
+        return response()->json($allEvents);
     }
 
     public function getAvailabilities(Request $request)
@@ -71,29 +111,83 @@ class DoctorApiController extends Controller
         $request->validate([
             'availabilities' => 'required|array',
             'availabilities.*.day_of_week' => 'required|string',
-            'availabilities.*.start_time' => 'required|date_format:H:i',
-            'availabilities.*.end_time' => 'required|date_format:H:i|after:availabilities.*.start_time',
-            'availabilities.*.is_available' => 'required|boolean',
+            'availabilities.*.start_time' => 'required_if:availabilities.*.is_available,1,true|nullable|date_format:H:i',
+            'availabilities.*.end_time' => 'required_if:availabilities.*.is_available,1,true|nullable|date_format:H:i',
+            'availabilities.*.is_available' => 'nullable',
         ]);
 
-        // Delete old and insert new (simple sync)
+        // Delete old
         Availability::where('user_id', $user->id)->delete();
         
         $insertData = [];
         foreach ($request->availabilities as $av) {
-            $insertData[] = [
-                'user_id' => $user->id,
-                'day_of_week' => $av['day_of_week'],
-                'start_time' => $av['start_time'],
-                'end_time' => $av['end_time'],
-                'is_available' => $av['is_available'],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
+            $isAvailable = filter_var($av['is_available'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            
+            // Only insert if available and times are set
+            if ($isAvailable && !empty($av['start_time']) && !empty($av['end_time'])) {
+                $insertData[] = [
+                    'user_id' => $user->id,
+                    'day_of_week' => $av['day_of_week'],
+                    'start_time' => $av['start_time'],
+                    'end_time' => $av['end_time'],
+                    'is_available' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
         }
 
-        Availability::insert($insertData);
+        if (!empty($insertData)) {
+            Availability::insert($insertData);
+        }
 
         return response()->json(['message' => 'Disponibilités mises à jour avec succès']);
+    }
+
+    public function saveAvailabilitiesWeb(Request $request)
+    {
+        $user = $request->user();
+        if (!$user->isMedecin()) abort(403);
+
+        $request->validate([
+            'availabilities' => 'required|array',
+            'availabilities.*.day_of_week' => 'required|string',
+            'availabilities.*.start_time' => 'nullable|date_format:H:i',
+            'availabilities.*.end_time' => 'nullable|date_format:H:i',
+            'availabilities.*.is_available' => 'nullable',
+        ]);
+
+        Availability::where('user_id', $user->id)->delete();
+        
+        $insertData = [];
+        foreach ($request->availabilities as $av) {
+            $isAvailable = isset($av['is_available']) && ($av['is_available'] == "1" || $av['is_available'] === true);
+            
+            if ($isAvailable && !empty($av['start_time']) && !empty($av['end_time'])) {
+                $insertData[] = [
+                    'user_id' => $user->id,
+                    'day_of_week' => $av['day_of_week'],
+                    'start_time' => $av['start_time'],
+                    'end_time' => $av['end_time'],
+                    'is_available' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+        }
+
+        if (!empty($insertData)) {
+            Availability::insert($insertData);
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Disponibilités enregistrées avec succès.',
+                'data' => Availability::where('user_id', $user->id)->get()
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Disponibilités enregistrées avec succès.');
     }
 }

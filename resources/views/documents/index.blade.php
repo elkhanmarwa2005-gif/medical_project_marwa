@@ -1,48 +1,69 @@
 @extends('layouts.app')
-@section('title', 'Mes Documents Médicaux')
+
+@section('title', __('documents.title') . ' - MediCare')
 
 @section('content')
-<div x-data="documentsManager()" x-init="init()" class="space-y-6">
-
+<div x-data="documentsManager()" x-init="init()" class="max-w-6xl mx-auto">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">Mes Documents Médicaux</h1>
-            <p class="text-sm text-gray-500">Retrouvez toutes vos ordonnances, résultats d'analyses et radiographies.</p>
+            <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">{{ __('documents.title') }}</h1>
+            <p class="text-gray-500 mt-1">{{ __('documents.subtitle') }}</p>
         </div>
-        
-        <button @click="showUploadModal = true" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
-            <i class="fa-solid fa-cloud-arrow-up"></i> Ajouter un document
+        <button @click="showUploadModal = true" class="inline-flex items-center justify-center px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 transition-all transform hover:-translate-y-1 gap-2">
+            <i class="fa-solid fa-plus"></i>
+            {{ __('documents.add') }}
         </button>
     </div>
 
     <!-- Documents Grid -->
-    <div class="relative min-h-[300px]">
-        <div x-show="loading" class="absolute inset-0 bg-white/80 z-10 flex flex-col items-center justify-center backdrop-blur-sm rounded-2xl">
-            <i class="fa-solid fa-circle-notch fa-spin text-3xl text-emerald-500 mb-2"></i>
-            <span class="text-sm text-gray-500 font-medium">Chargement des documents...</span>
+    <div class="relative min-h-[400px]">
+        <!-- Loading State -->
+        <div x-show="loading" class="absolute inset-0 flex items-center justify-center bg-slate-50/50 z-10">
+            <div class="flex flex-col items-center">
+                <div class="w-12 h-12 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin mb-4"></div>
+                <p class="text-gray-500 font-medium">{{ __('documents.loading') }}</p>
+            </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" x-show="documents.length > 0">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <template x-for="doc in documents" :key="doc.id">
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow group flex flex-col">
-                    <div class="flex items-start justify-between mb-4">
-                        <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-xl group-hover:scale-110 transition-transform">
-                            <i class="fa-solid" :class="getIcon(doc.type)"></i>
+                <div 
+                    class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-xl hover:border-emerald-100 transition-all flex flex-col relative group"
+                    :class="doc.isDeleting ? 'opacity-50 scale-95 pointer-events-none' : ''"
+                >
+                    <!-- Delete Button (Autonomous, Top-Right) -->
+                    <button 
+                        @click="confirmDelete(doc)"
+                        class="absolute top-2 right-2 w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all z-10 shadow-sm opacity-0 group-hover:opacity-100"
+                        title="{{ __('documents.delete.title') }}"
+                    >
+                        <i class="fa-solid fa-trash-alt text-xs"></i>
+                    </button>
+
+                    <!-- Card Header -->
+                    <div class="flex justify-between items-start mb-6 pr-8">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-xl">
+                            <i :class="getIcon(doc.type)"></i>
                         </div>
-                        <span class="text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-1 rounded-md capitalize" x-text="doc.type || 'Document'"></span>
+                        <span 
+                            class="px-3 py-1 rounded-full bg-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-widest border border-gray-200"
+                            x-text="getTypeLabel(doc.type)"
+                        ></span>
                     </div>
                     
-                    <h3 class="font-bold text-gray-800 mb-1 line-clamp-1" x-text="doc.title" :title="doc.title"></h3>
-                    <p class="text-xs text-gray-400 mb-4 flex items-center gap-1">
-                        <i class="fa-regular fa-calendar"></i> Ajouté le <span x-text="doc.date_formatted"></span>
+                    <!-- Content -->
+                    <h3 class="font-bold text-gray-800 mb-1 line-clamp-1 pr-10" x-text="doc.title" :title="doc.title"></h3>
+                    <p class="text-[11px] text-gray-400 mb-4 flex items-center gap-1">
+                        <i class="fa-regular fa-calendar"></i> {{ __('documents.added_on') }} <span x-text="doc.date_formatted"></span>
                     </p>
                     
-                    <p class="text-sm text-gray-600 mb-6 flex-1 line-clamp-2" x-text="doc.notes || 'Aucune note ajoutée.'"></p>
+                    <p class="text-sm text-gray-500 mb-6 flex-1 line-clamp-2 leading-relaxed" x-text="doc.notes || '{{ __('documents.no_notes') }}'"></p>
                     
-                    <div class="mt-auto">
-                        <a :href="doc.url" target="_blank" class="w-full py-2 bg-gray-50 hover:bg-emerald-50 text-gray-700 hover:text-emerald-700 font-medium text-sm rounded-lg flex items-center justify-center gap-2 transition-colors border border-gray-100 hover:border-emerald-200">
-                            <i class="fa-solid fa-download"></i> Télécharger
+                    <!-- Footer -->
+                    <div class="mt-auto pt-4">
+                        <a :href="doc.url" class="w-full py-2.5 bg-gray-50 hover:bg-emerald-600 text-gray-600 hover:text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all border border-gray-100 hover:border-emerald-600 shadow-sm hover:shadow-emerald-200">
+                            <i class="fa-solid fa-download"></i> {{ __('documents.download') }}
                         </a>
                     </div>
                 </div>
@@ -50,67 +71,91 @@
         </div>
 
         <!-- Empty State -->
-        <div x-show="documents.length === 0 && !loading" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
-            <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i class="fa-solid fa-folder-open text-3xl text-gray-300"></i>
+        <div x-show="!loading && documents.length === 0" class="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border-2 border-dashed border-gray-200">
+            <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300 text-3xl mb-6">
+                <i class="fa-solid fa-folder-open"></i>
             </div>
-            <h3 class="text-lg font-bold text-gray-800 mb-2">Aucun document</h3>
-            <p class="text-gray-500 mb-6 max-w-sm mx-auto">Vous n'avez pas encore ajouté de documents médicaux à votre dossier.</p>
-            <button @click="showUploadModal = true" class="text-emerald-600 hover:text-emerald-700 font-semibold text-sm">
-                Ajouter mon premier document
+            <h3 class="text-xl font-bold text-gray-800 mb-2">{{ __('documents.empty_title') }}</h3>
+            <p class="text-gray-500 mb-8">{{ __('documents.empty_desc') }}</p>
+            <button @click="showUploadModal = true" class="px-6 py-3 bg-white border-2 border-emerald-600 text-emerald-600 font-bold rounded-xl hover:bg-emerald-50 transition-colors">
+                {{ __('documents.empty_btn') }}
             </button>
         </div>
     </div>
 
     <!-- Upload Modal -->
-    <div x-cloak x-show="showUploadModal" class="fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div @click.away="showUploadModal = false" class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-            <div class="flex justify-between items-center mb-5">
-                <h3 class="text-xl font-bold text-gray-800">Ajouter un document</h3>
+    <div x-show="showUploadModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div @click="showUploadModal = false" class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
+        
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md relative z-10 overflow-hidden transform transition-all" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <h3 class="text-xl font-bold text-gray-900">{{ __('documents.upload.title') }}</h3>
                 <button @click="showUploadModal = false" class="text-gray-400 hover:text-gray-600">
-                    <i class="fa-solid fa-xmark text-xl"></i>
+                    <i class="fa-solid fa-times text-xl"></i>
                 </button>
             </div>
-            
-            <form @submit.prevent="submitUpload">
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Titre du document *</label>
-                        <input type="text" x-model="form.title" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500" placeholder="Ex: Ordonnance Dr. Dupont">
-                    </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Type de document</label>
-                        <select x-model="form.type" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500">
-                            <option value="ordonnance">Ordonnance</option>
-                            <option value="analyse">Résultats d'analyse</option>
-                            <option value="radiographie">Radiographie / Scanner</option>
-                            <option value="certificat">Certificat Médical</option>
-                            <option value="autre">Autre</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Fichier (PDF, JPG, PNG) *</label>
-                        <input type="file" x-ref="fileInput" accept=".pdf,.jpg,.jpeg,.png" required class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-gray-200 rounded-lg p-1">
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Notes (Optionnel)</label>
-                        <textarea x-model="form.notes" rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500"></textarea>
-                    </div>
+            <form @submit.prevent="submitUpload" class="p-6 space-y-5">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">{{ __('documents.upload.label_title') }}</label>
+                    <input type="text" x-model="newDoc.title" required class="w-full px-4 py-3 rounded-xl border-gray-200 focus:border-emerald-500 focus:ring-emerald-500" placeholder="Ex: Ordonnance Dr. Martin">
                 </div>
 
-                <div class="mt-6 flex justify-end gap-3">
-                    <button type="button" @click="showUploadModal = false" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">
-                        Annuler
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">{{ __('documents.upload.label_type') }}</label>
+                    <select x-model="newDoc.type" required class="w-full px-4 py-3 rounded-xl border-gray-200 focus:border-emerald-500 focus:ring-emerald-500">
+                        <option value="ordonnance">{{ __('documents.type.ordonnance') }}</option>
+                        <option value="analyse">{{ __('documents.type.analyse') }}</option>
+                        <option value="radiographie">{{ __('documents.type.radiographie') }}</option>
+                        <option value="certificat">{{ __('documents.type.certificat') }}</option>
+                        <option value="autre">{{ __('documents.type.autre') }}</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">{{ __('documents.upload.label_file') }}</label>
+                    <input type="file" @change="handleFile" required class="w-full px-4 py-3 rounded-xl border border-gray-200 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">{{ __('documents.upload.label_notes') }}</label>
+                    <textarea x-model="newDoc.notes" rows="3" class="w-full px-4 py-3 rounded-xl border-gray-200 focus:border-emerald-500 focus:ring-emerald-500" placeholder="{{ __('documents.upload.placeholder_notes') }}"></textarea>
+                </div>
+
+                <div class="pt-4 flex gap-3">
+                    <button type="button" @click="showUploadModal = false" class="flex-1 px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold rounded-xl transition-colors">
+                        {{ __('documents.cancel') }}
                     </button>
-                    <button type="submit" :disabled="uploading" class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg flex items-center gap-2 disabled:opacity-50">
-                        <i x-show="uploading" class="fa-solid fa-spinner fa-spin"></i>
-                        Ajouter le document
+                    <button type="submit" :disabled="uploading" class="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-100 transition-all flex items-center justify-center gap-2">
+                        <i x-show="uploading" class="fa-solid fa-spinner animate-spin"></i>
+                        <span x-text="uploading ? '{{ __('documents.upload.sending') }}' : '{{ __('documents.upload.btn_submit') }}'"></span>
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div x-cloak x-show="showDeleteModal" class="fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div @click.away="showDeleteModal = false" class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center transform transition-all"
+             x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
+            
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600 text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            
+            <h3 class="text-xl font-bold text-gray-800 mb-2">Delete Document</h3>
+            <p class="text-gray-500 text-sm mb-8">Are you sure you want to permanently delete this document? This action cannot be undone.</p>
+            
+            <div class="flex flex-col gap-3">
+                <button @click="confirmDelete" :disabled="deleting" class="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
+                    <i x-show="deleting" class="fa-solid fa-spinner fa-spin"></i>
+                    Delete Permanently
+                </button>
+                <button @click="showDeleteModal = false" class="w-full py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-colors">
+                    Cancel
+                </button>
+            </div>
         </div>
     </div>
 
@@ -124,7 +169,10 @@
             documents: [],
             loading: true,
             uploading: false,
+            deleting: false,
             showUploadModal: false,
+            showDeleteModal: false,
+            selectedDocId: null,
 
             form: {
                 title: '',
@@ -140,7 +188,7 @@
                 this.loading = true;
                 try {
                     const res = await axios.get('{{ route("api.documents.index") }}');
-                    this.documents = res.data;
+                    this.documents = res.data.map(doc => ({ ...doc, deleting: false }));
                 } catch (error) {
                     Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Erreur de chargement', showConfirmButton: false, timer: 3000 });
                 } finally {
@@ -179,6 +227,37 @@
                     Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: msg, showConfirmButton: false, timer: 3000 });
                 } finally {
                     this.uploading = false;
+                }
+            },
+
+            openDeleteModal(id) {
+                this.selectedDocId = id;
+                this.showDeleteModal = true;
+            },
+
+            async confirmDelete() {
+                if (!this.selectedDocId) return;
+                this.deleting = true;
+
+                try {
+                    const res = await axios.delete(`/api/documents/${this.selectedDocId}`);
+                    
+                    // Mark for animation
+                    const doc = this.documents.find(d => d.id === this.selectedDocId);
+                    if (doc) doc.deleting = true;
+
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: res.data.message, showConfirmButton: false, timer: 3000 });
+                    
+                    setTimeout(() => {
+                        this.documents = this.documents.filter(d => d.id !== this.selectedDocId);
+                        this.showDeleteModal = false;
+                        this.selectedDocId = null;
+                    }, 300);
+
+                } catch (error) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Erreur lors de la suppression', showConfirmButton: false, timer: 3000 });
+                } finally {
+                    this.deleting = false;
                 }
             },
 
