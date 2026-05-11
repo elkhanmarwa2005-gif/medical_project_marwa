@@ -13,34 +13,41 @@ class DoctorApiController extends Controller
     {
         $user = $request->user();
         
-        if (!$user->isMedecin()) {
+        if (!$user->isDoctor()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        $start = $request->query('start');
-        $end = $request->query('end');
+        $startStr = $request->query('start');
+        $endStr = $request->query('end');
 
-        // Fetch appointments for this doctor in the range
-        $appointments = Appointment::with('patient')
-            ->where('medecin_id', $user->id)
+        if (!$startStr || !$endStr) {
+            return response()->json([]);
+        }
+
+        $start = \Carbon\Carbon::parse($startStr);
+        $end = \Carbon\Carbon::parse($endStr);
+
+        // Fetch appointments for this doctor in the range with eager loading
+        $appointments = Appointment::with('patient:id,name')
+            ->where('doctor_id', $user->id)
             ->whereBetween('date_rdv', [$start, $end])
             ->get();
 
         $events = $appointments->map(function ($rdv) {
             $color = match($rdv->statut) {
-                'pending' => '#eab308', // yellow-500
-                'accepted' => '#10b981', // emerald-500
-                'rejected' => '#ef4444', // red-500
-                'cancelled_by_patient' => '#9ca3af', // gray-400
-                'completed' => '#059669', // emerald-600
+                'pending' => '#eab308', 
+                'accepted' => '#10b981', 
+                'rejected' => '#ef4444', 
+                'cancelled_by_patient' => '#9ca3af', 
+                'completed' => '#059669', 
                 default => '#9ca3af',
             };
 
             return [
                 'id' => $rdv->id,
                 'title' => ($rdv->patient->name ?? 'Patient') . ' - ' . __("appointments.status.{$rdv->statut}"),
-                'start' => $rdv->date_rdv->format('Y-m-d\TH:i:s'),
-                'end' => $rdv->date_rdv->addMinutes(30)->format('Y-m-d\TH:i:s'), // Assuming 30min slots
+                'start' => $rdv->date_rdv->toIso8601String(),
+                'end' => $rdv->date_rdv->copy()->addMinutes(30)->toIso8601String(),
                 'backgroundColor' => $color,
                 'borderColor' => $color,
                 'extendedProps' => [
@@ -51,53 +58,42 @@ class DoctorApiController extends Controller
             ];
         });
 
-        // Fetch availabilities
-        $availabilities = \App\Models\Availability::where('user_id', $user->id)
+        // Optimize Availabilities: Key them by day of week for O(1) lookup
+        $availabilities = Availability::where('user_id', $user->id)
             ->where('is_available', true)
-            ->get();
+            ->get()
+            ->keyBy('day_of_week');
 
         $availabilityEvents = [];
         
-        // FullCalendar sends 'start' and 'end' as ISO strings
-        // We iterate through the period to create explicit events
-        try {
-            $period = \Carbon\CarbonPeriod::create(
-                \Carbon\Carbon::parse($start)->startOfDay(), 
-                \Carbon\Carbon::parse($end)->endOfDay()
-            );
+        if ($availabilities->isNotEmpty()) {
+            $period = \Carbon\CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->endOfDay());
 
             foreach ($period as $date) {
                 $dayName = strtolower($date->format('l'));
-                $av = $availabilities->where('day_of_week', $dayName)->first();
+                $av = $availabilities->get($dayName);
                 
                 if ($av) {
+                    $dateStr = $date->format('Y-m-d');
                     $availabilityEvents[] = [
                         'title' => 'Disponible',
-                        'start' => $date->format('Y-m-d') . 'T' . substr($av->start_time, 0, 8),
-                        'end' => $date->format('Y-m-d') . 'T' . substr($av->end_time, 0, 8),
+                        'start' => $dateStr . 'T' . $av->start_time,
+                        'end' => $dateStr . 'T' . $av->end_time,
                         'display' => 'background',
-                        'backgroundColor' => '#dcfce7', // bg-emerald-100
+                        'backgroundColor' => '#dcfce7', 
                         'allDay' => false
                     ];
                 }
             }
-        } catch (\Exception $e) {
-            // Fallback or log
         }
 
-        // Merge both
-        $allEvents = $events->toArray();
-        foreach ($availabilityEvents as $avEvent) {
-            $allEvents[] = $avEvent;
-        }
-
-        return response()->json($allEvents);
+        return response()->json(array_merge($events->toArray(), $availabilityEvents));
     }
 
     public function getAvailabilities(Request $request)
     {
         $user = $request->user();
-        if (!$user->isMedecin()) return response()->json(['message' => 'Unauthorized'], 403);
+        if (!$user->isDoctor()) return response()->json(['message' => 'Unauthorized'], 403);
 
         $availabilities = Availability::where('user_id', $user->id)->get();
         return response()->json($availabilities);
@@ -106,7 +102,7 @@ class DoctorApiController extends Controller
     public function saveAvailabilities(Request $request)
     {
         $user = $request->user();
-        if (!$user->isMedecin()) return response()->json(['message' => 'Unauthorized'], 403);
+        if (!$user->isDoctor()) return response()->json(['message' => 'Unauthorized'], 403);
 
         $request->validate([
             'availabilities' => 'required|array',
@@ -147,7 +143,7 @@ class DoctorApiController extends Controller
     public function saveAvailabilitiesWeb(Request $request)
     {
         $user = $request->user();
-        if (!$user->isMedecin()) abort(403);
+        if (!$user->isDoctor()) abort(403);
 
         $request->validate([
             'availabilities' => 'required|array',

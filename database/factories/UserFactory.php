@@ -23,10 +23,10 @@ class UserFactory extends Factory
         ];
     }
 
-    public function medecin(): static
+    public function doctor(): static
     {
         return $this->state(fn() => [
-            'role'       => 'medecin',
+            'role'       => 'doctor',
             'specialite' => fake()->randomElement([
                 'Cardiologie', 'Dentaire', 'Pédiatrie',
                 'Dermatologie', 'Ophtalmologie', 'Radiologie',

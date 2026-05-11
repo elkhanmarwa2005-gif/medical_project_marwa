@@ -16,29 +16,26 @@ class AppointmentApiController extends Controller
             return response()->json(['data' => [], 'message' => 'Unauthenticated'], 401);
         }
 
-        $isAdmin = $user->role === 'admin';
-        $isMedecin = $user->isMedecin();
+        $isDoctor = $user->isDoctor();
         
         $search = $request->query('search');
         $status = $request->query('status');
         $sort = $request->query('sort', 'date_rdv');
         $direction = $request->query('direction', 'desc');
 
-        $query = Appointment::with(['patient', 'medecin', 'service']);
+        $query = Appointment::with(['patient', 'doctor', 'service']);
 
         // Scope the query based on role
-        if (!$isAdmin) {
-            if ($isMedecin) {
-                $query->where('medecin_id', $user->id);
-            } else {
-                $query->where('user_id', $user->id);
-            }
+        if ($isDoctor) {
+            $query->where('doctor_id', $user->id);
+        } else {
+            $query->where('user_id', $user->id);
         }
 
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->whereHas('patient', fn($pq) => $pq->where('name', 'like', "%{$search}%"))
-                  ->orWhereHas('medecin', fn($mq) => $mq->where('name', 'like', "%{$search}%"))
+                  ->orWhereHas('doctor', fn($mq) => $mq->where('name', 'like', "%{$search}%"))
                   ->orWhereHas('service', fn($sq) => $sq->where('nom', 'like', "%{$search}%"))
                   ->orWhere('motif', 'like', "%{$search}%");
             });
@@ -55,7 +52,7 @@ class AppointmentApiController extends Controller
             return [
                 'id' => $rdv->id,
                 'patient_name' => $rdv->patient->name ?? 'Inconnu',
-                'medecin_name' => $rdv->medecin->name ?? 'Inconnu',
+                'doctor_name' => $rdv->doctor->name ?? 'Inconnu',
                 'service_name' => $rdv->service->nom ?? 'Inconnu',
                 'date_rdv' => $rdv->date_rdv->format('Y-m-d\TH:i'),
                 'date_formatted' => $rdv->date_rdv->format('d/m/Y H:i'),
@@ -80,7 +77,7 @@ class AppointmentApiController extends Controller
     {
         $request->validate([
             'service_id' => 'required|exists:services,id',
-            'medecin_id' => 'required|exists:users,id',
+            'doctor_id' => 'required|exists:users,id',
             'date_rdv' => 'required|date|after:now',
             'motif' => 'required|string|max:255',
         ]);
@@ -88,7 +85,7 @@ class AppointmentApiController extends Controller
         $rdv = Appointment::create([
             'user_id' => $request->user()->id,
             'service_id' => $request->service_id,
-            'medecin_id' => $request->medecin_id,
+            'doctor_id' => $request->doctor_id,
             'date_rdv' => $request->date_rdv,
             'motif' => $request->motif,
             'statut' => 'pending',
@@ -109,11 +106,11 @@ class AppointmentApiController extends Controller
         $user = $request->user();
         
         // Ensure user can update
-        if (!$user->isMedecin() && $appointment->user_id !== $user->id) {
+        if (!$user->isDoctor() && $appointment->user_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        if ($user->isMedecin() && $appointment->medecin_id !== $user->id) {
+        if ($user->isDoctor() && $appointment->doctor_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -129,7 +126,7 @@ class AppointmentApiController extends Controller
             
             if ($request->statut === 'cancelled_by_patient') {
                 // Notifier le médecin
-                \Illuminate\Support\Facades\Mail::to($appointment->medecin->email)
+                \Illuminate\Support\Facades\Mail::to($appointment->doctor->email)
                     ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $request->statut));
             }
         } catch (\Exception $e) {
@@ -152,7 +149,7 @@ class AppointmentApiController extends Controller
         $dayOfWeek = strtolower($date->format('l'));
 
         // Fetch doctors for this service who have availability for this day of week
-        $doctors = \App\Models\User::where('role', 'medecin')
+        $doctors = \App\Models\User::where('role', 'doctor')
             ->where('service_id', $request->service_id)
             ->whereHas('availabilities', function($q) use ($dayOfWeek) {
                 $q->where('day_of_week', $dayOfWeek)
@@ -167,14 +164,14 @@ class AppointmentApiController extends Controller
     {
         $request->validate([
             'date' => 'required|date',
-            'medecin_id' => 'required|exists:users,id'
+            'doctor_id' => 'required|exists:users,id'
         ]);
 
         $date = \Carbon\Carbon::parse($request->date);
         $dayOfWeek = strtolower($date->format('l'));
 
         // 1. Get doctor's availability for that day
-        $availability = \App\Models\Availability::where('user_id', $request->medecin_id)
+        $availability = \App\Models\Availability::where('user_id', $request->doctor_id)
             ->where('day_of_week', $dayOfWeek)
             ->where('is_available', true)
             ->first();
@@ -191,7 +188,7 @@ class AppointmentApiController extends Controller
         $current = clone $start;
 
         // 3. Get existing appointments for that doctor on that date
-        $existingRdv = Appointment::where('medecin_id', $request->medecin_id)
+        $existingRdv = Appointment::where('doctor_id', $request->doctor_id)
             ->whereDate('date_rdv', $date->format('Y-m-d'))
             ->whereIn('statut', ['pending', 'accepted', 'completed'])
             ->get()

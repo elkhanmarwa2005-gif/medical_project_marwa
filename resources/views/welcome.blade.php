@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'MediCare') }} - Accueil</title>
+    <title>{{ config('app.name', 'MediCare') }} - {{ __('nav.home') }}</title>
     
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800" rel="stylesheet" />
@@ -28,7 +28,6 @@
 </head>
 <body class="antialiased bg-slate-50 text-gray-800 font-sans">
     
-    <!-- Navigation -->
     <nav class="bg-white/90 backdrop-blur-md fixed w-full z-50 border-b border-gray-100 shadow-sm transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-20">
@@ -42,7 +41,7 @@
 
                 <!-- Auth & Language Links -->
                 <div class="flex items-center gap-6">
-                    <div class="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest border-r pr-6 border-gray-100">
+                    <div class="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest border-r pr-6 border-gray-100 rtl:border-r-0 rtl:pr-0 rtl:border-l rtl:pl-6">
                         <a href="{{ route('locale.switch', 'fr') }}" class="{{ app()->getLocale() == 'fr' ? 'text-emerald-600' : 'hover:text-emerald-500 transition-colors' }}">FR</a>
                         <span>/</span>
                         <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() == 'en' ? 'text-emerald-600' : 'hover:text-emerald-500 transition-colors' }}">EN</a>
@@ -52,11 +51,11 @@
 
                     <div class="flex items-center gap-4">
                         <a href="{{ route('login') }}" class="font-medium text-gray-600 hover:text-teal-600 transition-colors">
-                            {{ __('Connexion') }}
+                            {{ __('auth.login_btn') }}
                         </a>
                         @if (Route::has('register'))
                             <a href="{{ route('register') }}" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-medium hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
-                                {{ __('Inscription') }}
+                                {{ __('auth.register_btn') }}
                             </a>
                         @endif
                     </div>

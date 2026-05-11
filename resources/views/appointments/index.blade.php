@@ -15,8 +15,8 @@
             <!-- Search -->
             <div class="relative">
                 <input type="text" x-model="search" @input.debounce.500ms="fetchAppointments()" placeholder="{{ __('appointments.search_placeholder') }}" 
-                       class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-emerald-500 focus:border-emerald-500 w-full sm:w-64">
-                <i class="fa-solid fa-search absolute left-3 top-3 text-gray-400"></i>
+                       class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-emerald-500 focus:border-emerald-500 w-full sm:w-64 rtl:pl-4 rtl:pr-10">
+                <i class="fa-solid fa-search absolute left-3 top-3 text-gray-400 rtl:left-auto rtl:right-3"></i>
             </div>
 
             @if(auth()->user()->isPatient())
@@ -34,7 +34,7 @@
             <button @click="filterStatus(s === 'all' ? '' : s)"
                     :class="status === (s === 'all' ? '' : s) ? 'bg-gray-800 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'"
                     class="px-4 py-2 rounded-full text-xs font-semibold border border-gray-200 transition-colors whitespace-nowrap">
-                <span x-text="s === 'all' ? '{{ __('appointments.all') }}' : s.replace('_', ' ').toUpperCase()"></span>
+                <span x-text="s === 'all' ? '{{ __('appointments.all') }}' : window.__('appointments.status.' + s)"></span>
             </button>
         </template>
     </div>
@@ -48,15 +48,15 @@
                         <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" @click="sortBy('patient_name')">
                             {{ __('appointments.patient') }} <i x-show="sort === 'patient_name'" class="fa-solid" :class="direction === 'asc' ? 'fa-sort-up' : 'fa-sort-down'"></i>
                         </th>
-                        <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" @click="sortBy('medecin_name')">
-                            {{ __('appointments.medecin') }} <i x-show="sort === 'medecin_name'" class="fa-solid" :class="direction === 'asc' ? 'fa-sort-up' : 'fa-sort-down'"></i>
+                        <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" @click="sortBy('doctor_name')">
+                            {{ __('appointments.doctor') }} <i x-show="sort === 'doctor_name'" class="fa-solid" :class="direction === 'asc' ? 'fa-sort-up' : 'fa-sort-down'"></i>
                         </th>
                         <th class="px-6 py-4">{{ __('appointments.service') }}</th>
                         <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" @click="sortBy('date_rdv')">
                             {{ __('appointments.date') }} <i x-show="sort === 'date_rdv'" class="fa-solid" :class="direction === 'asc' ? 'fa-sort-up' : 'fa-sort-down'"></i>
                         </th>
                         <th class="px-6 py-4">{{ __('appointments.status_label') }}</th>
-                        <th class="px-6 py-4 text-right">{{ __('appointments.actions') }}</th>
+                        <th class="px-6 py-4 text-right rtl:text-left">{{ __('appointments.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50 text-sm relative">
@@ -79,7 +79,7 @@
                         <template x-for="rdv in appointments" :key="rdv.id">
                             <tr class="hover:bg-slate-50 transition-colors group">
                                 <td class="px-6 py-4 font-medium text-gray-800" x-text="rdv.patient_name"></td>
-                                <td class="px-6 py-4 text-gray-600" x-text="rdv.medecin_name"></td>
+                                <td class="px-6 py-4 text-gray-600" x-text="rdv.doctor_name"></td>
                                 <td class="px-6 py-4 text-gray-600" x-text="rdv.service_name"></td>
                                 <td class="px-6 py-4 text-gray-600">
                                     <i class="fa-regular fa-calendar mr-1 text-gray-400"></i>
@@ -99,20 +99,20 @@
                                 </td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="flex justify-end gap-2">
-                                        <!-- Actions Médecin -->
-                                        @if(auth()->user()->isMedecin())
+                                        <!-- Actions MÃ©decin -->
+                                        @if(auth()->user()->isDoctor())
                                             <template x-if="rdv.statut === 'pending'">
                                                 <div class="flex gap-1">
-                                                    <button @click="updateStatus(rdv.id, 'accepted')" class="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors" title="{{ __('Accepter') }}">
+                                                    <button @click="updateStatus(rdv.id, 'accepted')" class="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors" title="{{ __('appointments.status.accepted') }}">
                                                         <i class="fa-solid fa-check"></i>
                                                     </button>
-                                                    <button @click="updateStatus(rdv.id, 'rejected')" class="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors" title="{{ __('Refuser') }}">
+                                                    <button @click="updateStatus(rdv.id, 'rejected')" class="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors" title="{{ __('appointments.status.rejected') }}">
                                                         <i class="fa-solid fa-xmark"></i>
                                                     </button>
                                                 </div>
                                             </template>
                                             <template x-if="rdv.statut === 'accepted'">
-                                                <button @click="updateStatus(rdv.id, 'completed')" class="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="{{ __('Terminer consultation') }}">
+                                                <button @click="updateStatus(rdv.id, 'completed')" class="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="{{ __('appointments.status.completed') }}">
                                                     <i class="fa-solid fa-check-double"></i>
                                                 </button>
                                             </template>
@@ -126,7 +126,7 @@
                                                 </button>
                                             </template>
                                             <template x-if="['accepted', 'completed'].includes(rdv.statut)">
-                                                <button @click="downloadPDF(rdv.id)" class="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="{{ __('Télécharger PDF') }}">
+                                                <button @click="downloadPDF(rdv.id)" class="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="{{ __('documents.download') }} (PDF)">
                                                     <i class="fa-solid fa-file-pdf"></i>
                                                 </button>
                                             </template>
@@ -151,13 +151,13 @@
         
         <!-- Pagination -->
         <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/50" x-show="lastPage > 1">
-            <span class="text-sm text-gray-500">{{ __('Page') }} <span x-text="page" class="font-semibold text-gray-700"></span> {{ __('sur') }} <span x-text="lastPage" class="font-semibold text-gray-700"></span></span>
+            <span class="text-sm text-gray-500">Page <span x-text="page" class="font-semibold text-gray-700"></span> / <span x-text="lastPage" class="font-semibold text-gray-700"></span></span>
             <div class="flex gap-2">
                 <button @click="changePage(page - 1)" :disabled="page <= 1" class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors shadow-sm">
-                    <i class="fa-solid fa-chevron-left mr-1"></i> {{ __('appointments.prev') }}
+                    <i class="fa-solid fa-chevron-left mr-1 rtl:mr-0 rtl:ml-1 rtl:rotate-180"></i> {{ __('appointments.prev') }}
                 </button>
                 <button @click="changePage(page + 1)" :disabled="page >= lastPage" class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors shadow-sm">
-                    {{ __('appointments.next') }} <i class="fa-solid fa-chevron-right ml-1"></i>
+                    {{ __('appointments.next') }} <i class="fa-solid fa-chevron-right ml-1 rtl:ml-0 rtl:mr-1 rtl:rotate-180"></i>
                 </button>
             </div>
         </div>
@@ -211,12 +211,12 @@
                         <div class="md:col-span-2 space-y-2">
                             <label class="text-sm font-semibold text-gray-700">{{ __('appointments.label.doctor') }}</label>
                             <div class="relative group">
-                                <select x-model="form.medecin_id" @change="fetchAvailableSlots()" required 
+                                <select x-model="form.doctor_id" @change="fetchAvailableSlots()" required 
                                         :disabled="!form.service_id || !form.date || loadingDoctors"
                                         class="w-full border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all appearance-none bg-white disabled:bg-gray-50 disabled:text-gray-400">
                                     <option value="">{{ __('appointments.placeholder.doctor') }}</option>
-                                    <template x-for="medecin in availableDoctors" :key="medecin.id">
-                                        <option :value="medecin.id" x-text="`{{ __('common.dr') }} ${medecin.name} (${medecin.specialite || 'Specialist'})`"></option>
+                                    <template x-for="doctor in availableDoctors" :key="doctor.id">
+                                        <option :value="doctor.id" x-text="`{{ __('common.dr') }} ${doctor.name} (${doctor.specialite || window.__('common.doctor')})`"></option>
                                     </template>
                                 </select>
                                 <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-xs"></i>
@@ -228,7 +228,7 @@
                     </div>
 
                     <!-- PHASE 3: INDEPENDENT SCROLLABLE SLOTS CONTAINER -->
-                    <div class="space-y-3" x-show="form.medecin_id">
+                    <div class="space-y-3" x-show="form.doctor_id">
                         <div class="flex items-center justify-between">
                             <h4 class="text-sm font-bold text-gray-800 uppercase tracking-widest">{{ __('appointments.label.slots') }}</h4>
                             <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{{ __('appointments.label.duration') }}</span>
@@ -264,7 +264,7 @@
                     <!-- Motif (Fixed in Flow) -->
                     <div class="space-y-2">
                         <label class="text-sm font-semibold text-gray-700">{{ __('appointments.motif') }}</label>
-                        <textarea x-model="form.motif" rows="2" required placeholder="{{ __('Détaillez vos symptômes...') }}"
+                        <textarea x-model="form.motif" rows="2" required placeholder="{{ __('appointments.motif') }}..."
                                   class="w-full border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all resize-none bg-white"></textarea>
                     </div>
                 </div>
@@ -341,7 +341,7 @@
             form: {
                 date: '',
                 service_id: '',
-                medecin_id: '',
+                doctor_id: '',
                 time: '',
                 motif: ''
             },
@@ -353,7 +353,7 @@
             async fetchAvailableDoctors() {
                 if (!this.form.date || !this.form.service_id) return;
                 
-                this.form.medecin_id = '';
+                this.form.doctor_id = '';
                 this.form.time = '';
                 this.availableSlots = [];
                 this.availableDoctors = [];
@@ -378,7 +378,7 @@
             },
 
             async fetchAvailableSlots() {
-                if (!this.form.date || !this.form.medecin_id) return;
+                if (!this.form.date || !this.form.doctor_id) return;
                 
                 this.form.time = '';
                 this.availableSlots = [];
@@ -388,7 +388,7 @@
                     const response = await axios.get('/api/available-slots', {
                         params: {
                             date: this.form.date,
-                            medecin_id: this.form.medecin_id
+                            doctor_id: this.form.doctor_id
                         }
                     });
                     this.availableSlots = response.data;
@@ -449,7 +449,7 @@
                 this.submitting = true;
                 const payload = {
                     service_id: this.form.service_id,
-                    medecin_id: this.form.medecin_id,
+                    doctor_id: this.form.doctor_id,
                     date_rdv: `${this.form.date} ${this.form.time}`,
                     motif: this.form.motif
                 };
@@ -473,7 +473,7 @@
             },
 
             resetForm() {
-                this.form = { date: '', service_id: '', medecin_id: '', time: '', motif: '' };
+                this.form = { date: '', service_id: '', doctor_id: '', time: '', motif: '' };
                 this.availableDoctors = [];
                 this.availableSlots = [];
             },

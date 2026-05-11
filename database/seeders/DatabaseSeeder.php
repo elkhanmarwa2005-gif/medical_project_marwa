@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
             'name'              => 'Dr. Admin',
             'email'             => 'admin@cabinet.com',
             'password'          => Hash::make('password'),
-            'role'              => 'medecin',
+            'role'              => 'doctor',
             'specialite'        => 'Médecine Générale',
             'email_verified_at' => now(),
         ]);
@@ -31,10 +31,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 3 médecins supplémentaires
-        User::factory()->medecin()->count(3)->create();
+        User::factory()->count(3)->create(['role' => 'doctor']);
 
         // 7 patients
-        User::factory()->count(7)->create();
+        User::factory()->count(7)->create(['role' => 'patient']);
 
         // --- Services ---
         $services = [

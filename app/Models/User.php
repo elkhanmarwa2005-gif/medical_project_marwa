@@ -31,9 +31,9 @@ class User extends Authenticatable
         return $this->hasMany(Appointment::class, 'user_id');
     }
 
-    public function appointmentsAsMedecin()
+    public function appointmentsAsDoctor()
     {
-        return $this->hasMany(Appointment::class, 'medecin_id');
+        return $this->hasMany(Appointment::class, 'doctor_id');
     }
 
     public function service()
@@ -47,9 +47,9 @@ class User extends Authenticatable
     }
 
     // Helpers
-    public function isMedecin(): bool
+    public function isDoctor(): bool
     {
-        return $this->role === 'medecin';
+        return $this->role === 'doctor';
     }
 
     public function isPatient(): bool

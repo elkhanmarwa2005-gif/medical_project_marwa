@@ -64,10 +64,10 @@
             </a>
             @endif
 
-            @if(auth()->user()->isMedecin())
+            @if(auth()->user()->isDoctor())
             <a href="{{ route('doctor.schedule') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('doctor.schedule') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                 <i class="fa-solid fa-calendar-days w-5 text-center {{ request()->routeIs('doctor.schedule') ? 'text-emerald-600' : 'text-gray-400' }}"></i>
-                {{ __('Agenda & Dispos') }}
+                {{ __('nav.schedule') }}
             </a>
             @endif
         </nav>
@@ -119,7 +119,7 @@
                     <div x-show="showNotifs" @click.away="showNotifs = false" x-cloak
                          class="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 transform transition-all origin-top-right">
                         <div class="px-4 py-2 border-b border-gray-100 flex justify-between items-center">
-                            <h3 class="font-bold text-gray-800">Notifications</h3>
+                            <h3 class="font-bold text-gray-800">{{ __('common.notifications') }}</h3>
                         </div>
                         <div class="max-h-80 overflow-y-auto">
                             <template x-for="notif in notifications" :key="notif.id">
@@ -129,22 +129,22 @@
                                 </div>
                             </template>
                             <div x-show="notifications.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm">
-                                {{ __('Aucune notification.') }}
+                                {{ __('common.no_notifications') }}
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Profile Dropdown -->
-                <div class="flex items-center gap-3 border-l border-gray-200 pl-6">
+                <div class="flex items-center gap-3 border-l border-gray-200 pl-6 rtl:border-r rtl:border-l-0 rtl:pl-0 rtl:pr-6">
                     <div class="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold">
                         {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
                     </div>
                     <div class="hidden md:block text-sm">
                         <p class="font-bold text-gray-800 leading-tight">
-                            {{ auth()->user()->isMedecin() ? __('common.dr') . ' ' : '' }}{{ auth()->user()->name }}
+                            {{ auth()->user()->isDoctor() ? __('common.dr') . ' ' : '' }}{{ auth()->user()->name }}
                         </p>
-                        <p class="text-gray-500 text-xs">{{ auth()->user()->isMedecin() ? __('Médecin') : __('Patient') }}</p>
+                        <p class="text-gray-500 text-xs">{{ auth()->user()->isDoctor() ? __('common.medecin') : __('common.patient') }}</p>
                     </div>
                 </div>
             </div>
@@ -154,19 +154,19 @@
         <main id="main-content" class="flex-1 min-w-0 overflow-x-hidden overflow-y-auto bg-slate-50 p-6">
             
             @if(session('success'))
-            <div class="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg shadow-sm flex items-start">
-                <i class="fa-solid fa-circle-check text-green-500 mt-0.5 mr-3"></i>
+            <div class="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg shadow-sm flex items-start rtl:border-l-0 rtl:border-r-4 rtl:rounded-r-none rtl:rounded-l-lg">
+                <i class="fa-solid fa-circle-check text-green-500 mt-0.5 mr-3 rtl:mr-0 rtl:ml-3"></i>
                 <p class="text-green-700 font-medium">{{ session('success') }}</p>
             </div>
             @endif
 
             @if($errors->any())
-            <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm">
+            <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm rtl:border-l-0 rtl:border-r-4 rtl:rounded-r-none rtl:rounded-l-lg">
                 <div class="flex items-start mb-2">
-                    <i class="fa-solid fa-circle-exclamation text-red-500 mt-0.5 mr-3"></i>
-                    <p class="text-red-700 font-bold">{{ __('Oops! Il y a des erreurs :') }}</p>
+                    <i class="fa-solid fa-circle-exclamation text-red-500 mt-0.5 mr-3 rtl:mr-0 rtl:ml-3"></i>
+                    <p class="text-red-700 font-bold">{{ __('common.oops') }}</p>
                 </div>
-                <ul class="list-disc list-inside text-red-600 text-sm ml-7">
+                <ul class="list-disc list-inside text-red-600 text-sm ml-7 rtl:ml-0 rtl:mr-7">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach

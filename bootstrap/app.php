@@ -14,6 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
         ]);
+
+        $middleware->alias([
+            'doctor'  => \App\Http\Middleware\IsDoctor::class,
+            'patient' => \App\Http\Middleware\IsPatient::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

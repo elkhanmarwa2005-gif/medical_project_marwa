@@ -13,30 +13,30 @@ class DashboardController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $isMedecin = ($user->role === 'medecin');
+        $isDoctor = $user->isDoctor();
 
         // Column definitions
         $colUser = 'user_id'; 
-        $colMedecin = 'medecin_id'; 
+        $colDoctor = 'doctor_id'; 
         $colDate = 'date_rdv'; 
         $colStatus = 'statut'; 
 
         // Base query for current user context
-        $baseQuery = Appointment::when(!$isMedecin, fn($q) => $q->where($colUser, $user->id))
-            ->when($isMedecin, fn($q) => $q->where($colMedecin, $user->id));
+        $baseQuery = Appointment::when(!$isDoctor, fn($q) => $q->where($colUser, $user->id))
+            ->when($isDoctor, fn($q) => $q->where($colDoctor, $user->id));
 
         // 1. Stats
         $stats = [
             'total_rdv'      => (clone $baseQuery)->count(),
             'rdv_aujourdhui' => (clone $baseQuery)->whereDate($colDate, Carbon::today())->count(),
             'rdv_en_attente' => (clone $baseQuery)->where($colStatus, 'pending')->count(),
-            'total_patients' => $isMedecin ? User::where('role', 'patient')->count() : 0,
+            'total_patients' => $isDoctor ? (clone $baseQuery)->distinct($colUser)->count($colUser) : 0,
             'rdv_confirmes'  => (clone $baseQuery)->where($colStatus, 'accepted')->count(),
             'rdv_prochain'   => (clone $baseQuery)->where($colStatus, 'accepted')->whereDate($colDate, '>=', Carbon::today())->count(),
         ];
 
         // 2. Recent Activity
-        $recentActivity = (clone $baseQuery)->with(['patient', 'medecin', 'service'])
+        $recentActivity = (clone $baseQuery)->with(['patient', 'doctor', 'service'])
             ->latest('created_at')
             ->take(5)
             ->get();
@@ -58,6 +58,6 @@ class DashboardController extends Controller
             $chartData[] = $chartRawData[$date] ?? 0;
         }
 
-        return view('dashboard', compact('isMedecin', 'stats', 'recentActivity', 'user', 'chartData', 'chartLabels'));
+        return view('dashboard', compact('isDoctor', 'stats', 'recentActivity', 'user', 'chartData', 'chartLabels'));
     }
 }

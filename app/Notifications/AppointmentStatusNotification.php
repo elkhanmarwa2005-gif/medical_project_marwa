@@ -31,10 +31,10 @@ class AppointmentStatusNotification extends Notification
         $url = url('/appointments');
         
         $message = (new MailMessage)
-                    ->subject(__('Mise à jour de votre rendez-vous'))
-                    ->greeting(__('Bonjour') . ' ' . ($notifiable->name ?? '') . ',');
+                    ->subject(__('notification.subject'))
+                    ->greeting(__('notification.greeting') . ' ' . ($notifiable->name ?? '') . ',');
                     
-        if ($notifiable->isMedecin()) {
+        if ($notifiable->isDoctor()) {
             $message->line(__('notification.patient_cancelled', [
                 'patient' => $this->appointment->patient->name,
                 'date' => $this->appointment->date_rdv->format('d/m/Y H:i')
@@ -46,15 +46,15 @@ class AppointmentStatusNotification extends Notification
             ]));
         }
 
-        return $message->action(__('Voir mes rendez-vous'), $url)
-                       ->line(__('Merci de votre confiance !'));
+        return $message->action(__('notification.action'), $url)
+                       ->line(__('notification.thanks'));
     }
 
     public function toArray(object $notifiable): array
     {
         $statusLabel = __("appointments.status.{$this->status}");
         
-        if ($notifiable->isMedecin()) {
+        if ($notifiable->isDoctor()) {
             $message = __('notification.patient_cancelled', [
                 'patient' => $this->appointment->patient->name,
                 'date' => $this->appointment->date_rdv->format('d/m/Y H:i')

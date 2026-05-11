@@ -11,7 +11,7 @@ class Appointment extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'user_id', 'medecin_id', 'service_id',
+        'user_id', 'doctor_id', 'service_id',
         'date_rdv', 'statut', 'motif', 'notes',
     ];
 
@@ -28,9 +28,9 @@ class Appointment extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function medecin()
+    public function doctor()
     {
-        return $this->belongsTo(User::class, 'medecin_id');
+        return $this->belongsTo(User::class, 'doctor_id');
     }
 
     public function service()

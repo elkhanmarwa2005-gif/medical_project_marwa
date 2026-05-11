@@ -20,7 +20,8 @@ class RegisteredUserController extends Controller
      */
     public function create(): View
     {
-        return view('auth.register');
+        $services = \App\Models\Service::where('actif', true)->get();
+        return view('auth.register', compact('services'));
     }
 
     /**
@@ -34,12 +35,18 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'role' => ['required', 'in:patient,doctor'],
+            'phone' => ['required', 'string', 'max:20'],
+            'service_id' => ['required_if:role,doctor', 'nullable', 'exists:services,id'],
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => $request->role,
+            'phone' => $request->phone,
+            'service_id' => $request->role === 'doctor' ? $request->service_id : null,
         ]);
 
         event(new Registered($user));

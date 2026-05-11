@@ -3,7 +3,7 @@
 
 @section('content')
 
-<div x-data="{ isMedecin: {{ $isMedecin ? 'true' : 'false' }} }">
+<div x-data="{ isDoctor: {{ $isDoctor ? 'true' : 'false' }} }">
     
     {{-- Header --}}
     <div class="flex items-center justify-between mb-8">
@@ -19,7 +19,7 @@
         <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
-                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isMedecin ? __('dashboard.total_rdv') : __('dashboard.my_rdv') }}</p>
+                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.total_rdv') : __('dashboard.my_rdv') }}</p>
                 <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/20">
                     <i class="fa-solid fa-calendar-days text-white text-lg"></i>
                 </div>
@@ -31,36 +31,36 @@
         <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
-                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isMedecin ? __('dashboard.today') : __('dashboard.pending') }}</p>
+                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.today') : __('dashboard.pending') }}</p>
                 <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/20">
-                    <i class="{{ $isMedecin ? 'fa-solid fa-clock' : 'fa-solid fa-hourglass-half' }} text-white text-lg"></i>
+                    <i class="{{ $isDoctor ? 'fa-solid fa-clock' : 'fa-solid fa-hourglass-half' }} text-white text-lg"></i>
                 </div>
             </div>
-            <p class="text-4xl font-extrabold relative z-10 mt-2">{{ $isMedecin ? $stats['rdv_aujourdhui'] : $stats['rdv_en_attente'] }}</p>
+            <p class="text-4xl font-extrabold relative z-10 mt-2">{{ $isDoctor ? $stats['rdv_aujourdhui'] : $stats['rdv_en_attente'] }}</p>
         </div>
 
         <!-- Pending/Confirmed -->
         <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
-                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isMedecin ? __('dashboard.pending') : __('dashboard.confirmed') }}</p>
+                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.pending') : __('dashboard.confirmed') }}</p>
                 <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/20">
-                    <i class="{{ $isMedecin ? 'fa-solid fa-hourglass-half' : 'fa-solid fa-circle-check' }} text-white text-lg"></i>
+                    <i class="{{ $isDoctor ? 'fa-solid fa-hourglass-half' : 'fa-solid fa-circle-check' }} text-white text-lg"></i>
                 </div>
             </div>
-            <p class="text-4xl font-extrabold relative z-10 mt-2">{{ $isMedecin ? $stats['rdv_en_attente'] : $stats['rdv_confirmes'] }}</p>
+            <p class="text-4xl font-extrabold relative z-10 mt-2">{{ $isDoctor ? $stats['rdv_en_attente'] : $stats['rdv_confirmes'] }}</p>
         </div>
 
         <!-- Total Patients/Upcoming -->
         <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
-                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isMedecin ? __('dashboard.total_patients') : __('dashboard.upcoming') }}</p>
+                <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.total_patients') : __('dashboard.upcoming') }}</p>
                 <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/20">
-                    <i class="{{ $isMedecin ? 'fa-solid fa-users' : 'fa-solid fa-calendar-plus' }} text-white text-lg"></i>
+                    <i class="{{ $isDoctor ? 'fa-solid fa-users' : 'fa-solid fa-calendar-plus' }} text-white text-lg"></i>
                 </div>
             </div>
-            <p class="text-4xl font-extrabold relative z-10 mt-2">{{ $isMedecin ? $stats['total_patients'] : $stats['rdv_prochain'] }}</p>
+            <p class="text-4xl font-extrabold relative z-10 mt-2">{{ $isDoctor ? $stats['total_patients'] : $stats['rdv_prochain'] }}</p>
         </div>
     </div>
 
@@ -139,7 +139,7 @@
 
         const options = {
             series: [{ 
-                name: 'Rendez-vous', 
+                name: window.__('dashboard.appointments'), 
                 data: @json($chartData) 
             }],
             chart: { 

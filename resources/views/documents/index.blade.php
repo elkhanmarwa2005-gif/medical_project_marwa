@@ -35,7 +35,7 @@
                     <!-- Delete Button (Autonomous, Top-Right) -->
                     <button 
                         @click="confirmDelete(doc)"
-                        class="absolute top-2 right-2 w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all z-10 shadow-sm opacity-0 group-hover:opacity-100"
+                        class="absolute top-2 right-2 rtl:right-auto rtl:left-2 w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all z-10 shadow-sm opacity-0 group-hover:opacity-100"
                         title="{{ __('documents.delete.title') }}"
                     >
                         <i class="fa-solid fa-trash-alt text-xs"></i>
@@ -144,16 +144,16 @@
                 <i class="fa-solid fa-triangle-exclamation"></i>
             </div>
             
-            <h3 class="text-xl font-bold text-gray-800 mb-2">Delete Document</h3>
-            <p class="text-gray-500 text-sm mb-8">Are you sure you want to permanently delete this document? This action cannot be undone.</p>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">{{ __('documents.delete.title') }}</h3>
+            <p class="text-gray-500 text-sm mb-8">{{ __('documents.delete.warning') }}</p>
             
             <div class="flex flex-col gap-3">
                 <button @click="confirmDelete" :disabled="deleting" class="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
                     <i x-show="deleting" class="fa-solid fa-spinner fa-spin"></i>
-                    Delete Permanently
+                    {{ __('documents.delete.btn_confirm') }}
                 </button>
                 <button @click="showDeleteModal = false" class="w-full py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-colors">
-                    Cancel
+                    {{ __('documents.cancel') }}
                 </button>
             </div>
         </div>

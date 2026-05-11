@@ -1,26 +1,26 @@
 <x-mail::message>
-# Bonjour,
+# {{ __('notification.greeting') }},
 
 @if($statusAction === 'accepted')
-Le rendez-vous a été **confirmé** avec succès.
+{{ __('appointments.status.accepted') }}
 @elseif($statusAction === 'rejected')
-Le rendez-vous a été **refusé**.
+{{ __('appointments.status.rejected') }}
 @elseif($statusAction === 'cancelled_by_patient')
-Le patient a **annulé** son rendez-vous.
+{{ __('appointments.status.cancelled_by_patient') }}
 @elseif($statusAction === 'completed')
-La consultation est maintenant marquée comme **terminée**.
+{{ __('appointments.status.completed') }}
 @endif
 
-**Détails du rendez-vous :**
-- **Patient :** {{ $appointment->patient->name ?? 'Inconnu' }}
-- **Médecin :** Dr. {{ $appointment->medecin->name ?? 'Non assigné' }}
-- **Service :** {{ $appointment->service->nom ?? 'Général' }}
-- **Date :** {{ $appointment->date_rdv->format('d/m/Y à H:i') }}
+**{{ __('email.details') }}**
+- **{{ __('appointments.patient') }} :** {{ $appointment->patient->name ?? __('appointments.unknown') }}
+- **{{ __('pdf.doctor') }} :** {{ __('common.dr') }} {{ $appointment->medecin->name ?? __('appointments.unknown') }}
+- **{{ __('pdf.service') }} :** {{ $appointment->service->nom ?? __('appointments.unknown') }}
+- **{{ __('appointments.date') }} :** {{ $appointment->date_rdv->format('d/m/Y H:i') }}
 
 <x-mail::button :url="config('app.url') . '/dashboard'">
-Voir l'espace de gestion
+{{ __('email.view_dashboard') }}
 </x-mail::button>
 
-Cordialement,<br>
+{{ __('email.regards') }},<br>
 {{ config('app.name') }}
 </x-mail::message>

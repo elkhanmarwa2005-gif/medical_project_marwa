@@ -15,18 +15,16 @@ class AppointmentController extends Controller
     public function index()
     {
         $services = Service::where('actif', true)->get();
-        $medecins = User::where('role', 'medecin')->get();
+        $doctors = User::where('role', 'doctor')->get();
         
         $user = Auth::user();
         
-        $query = Appointment::with(['patient', 'medecin', 'service']);
-
-        if ($user->role !== 'admin') {
-            if ($user->isMedecin()) {
-                $query->where('medecin_id', $user->id);
-            } else {
-                $query->where('user_id', $user->id);
-            }
+        $query = Appointment::with(['patient', 'doctor', 'service']);
+        
+        if ($user->isDoctor()) {
+            $query->where('doctor_id', $user->id);
+        } else {
+            $query->where('user_id', $user->id);
         }
 
         $appointmentsPaginated = $query->orderBy('date_rdv', 'desc')->paginate(10);
@@ -36,7 +34,7 @@ class AppointmentController extends Controller
             return [
                 'id' => $rdv->id,
                 'patient_name' => $rdv->patient->name ?? 'Inconnu',
-                'medecin_name' => $rdv->medecin->name ?? 'Inconnu',
+                'doctor_name' => $rdv->doctor->name ?? 'Inconnu',
                 'service_name' => $rdv->service->nom ?? 'Inconnu',
                 'date_rdv' => $rdv->date_rdv->format('Y-m-d\TH:i'),
                 'date_formatted' => $rdv->date_rdv->format('d/m/Y H:i'),
@@ -48,7 +46,7 @@ class AppointmentController extends Controller
         
         return view('appointments.index', [
             'services' => $services,
-            'medecins' => $medecins,
+            'doctors' => $doctors,
             'initialAppointments' => $appointmentsPaginated->items(),
             'initialLastPage' => $appointmentsPaginated->lastPage(),
         ]);
@@ -61,7 +59,7 @@ class AppointmentController extends Controller
                 $appointment->patient->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $status));
             }
             if ($status === 'cancelled_by_patient') {
-                $appointment->medecin->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $status));
+                $appointment->doctor->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $status));
             }
             \Illuminate\Support\Facades\Mail::to($appointment->patient->email)
                 ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $status));
@@ -70,7 +68,7 @@ class AppointmentController extends Controller
 
     public function accept(Appointment $appointment)
     {
-        if (!auth()->user()->isMedecin() || $appointment->medecin_id !== auth()->id()) abort(403);
+        if (!auth()->user()->isDoctor() || $appointment->doctor_id !== auth()->id()) abort(403);
         $appointment->update(['statut' => 'accepted']);
         $this->notifyStatusChange($appointment, 'accepted');
         return response()->json(['success' => true]);
@@ -78,7 +76,7 @@ class AppointmentController extends Controller
 
     public function reject(Appointment $appointment)
     {
-        if (!auth()->user()->isMedecin() || $appointment->medecin_id !== auth()->id()) abort(403);
+        if (!auth()->user()->isDoctor() || $appointment->doctor_id !== auth()->id()) abort(403);
         $appointment->update(['statut' => 'rejected']);
         $this->notifyStatusChange($appointment, 'rejected');
         return response()->json(['success' => true]);
@@ -86,7 +84,7 @@ class AppointmentController extends Controller
 
     public function complete(Appointment $appointment)
     {
-        if (!auth()->user()->isMedecin() || $appointment->medecin_id !== auth()->id()) abort(403);
+        if (!auth()->user()->isDoctor() || $appointment->doctor_id !== auth()->id()) abort(403);
         $appointment->update(['statut' => 'completed']);
         $this->notifyStatusChange($appointment, 'completed');
         return response()->json(['success' => true]);
@@ -94,7 +92,7 @@ class AppointmentController extends Controller
 
     public function cancel(Appointment $appointment)
     {
-        if (auth()->user()->isMedecin() && $appointment->medecin_id !== auth()->id()) abort(403);
+        if (auth()->user()->isDoctor() && $appointment->doctor_id !== auth()->id()) abort(403);
         if (auth()->user()->isPatient() && $appointment->user_id !== auth()->id()) abort(403);
         $appointment->update(['statut' => 'cancelled_by_patient']);
         $this->notifyStatusChange($appointment, 'cancelled_by_patient');

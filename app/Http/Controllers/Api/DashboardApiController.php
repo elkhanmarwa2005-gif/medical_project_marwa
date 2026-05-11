@@ -12,31 +12,31 @@ class DashboardApiController extends Controller
     public function stats(Request $request)
     {
         $user = $request->user();
-        $isMedecin = $user->isMedecin() ?? false; // Assuming isMedecin method exists or we check role
+        $isDoctor = $user->isDoctor();
 
-        $totalRdv = Appointment::when(!$isMedecin, fn($q) => $q->where('user_id', $user->id))
-            ->when($isMedecin, fn($q) => $q->where('medecin_id', $user->id))
+        $totalRdv = Appointment::when(!$isDoctor, fn($q) => $q->where('user_id', $user->id))
+            ->when($isDoctor, fn($q) => $q->where('doctor_id', $user->id))
             ->count();
 
         $rdvAujourdhui = Appointment::whereDate('date_rdv', today())
-            ->when(!$isMedecin, fn($q) => $q->where('user_id', $user->id))
-            ->when($isMedecin, fn($q) => $q->where('medecin_id', $user->id))
+            ->when(!$isDoctor, fn($q) => $q->where('user_id', $user->id))
+            ->when($isDoctor, fn($q) => $q->where('doctor_id', $user->id))
             ->count();
 
         $rdvEnAttente = Appointment::where('statut', 'pending')
-            ->when(!$isMedecin, fn($q) => $q->where('user_id', $user->id))
-            ->when($isMedecin, fn($q) => $q->where('medecin_id', $user->id))
+            ->when(!$isDoctor, fn($q) => $q->where('user_id', $user->id))
+            ->when($isDoctor, fn($q) => $q->where('doctor_id', $user->id))
             ->count();
 
-        // For doctor: total patients, for patient: confirmed rdvs
-        $totalPatients = $isMedecin ? User::where('role', 'patient')->count() : null;
-        $rdvConfirmes = !$isMedecin ? Appointment::where('statut', 'accepted')->where('user_id', $user->id)->count() : null;
-        $rdvProchain = !$isMedecin ? Appointment::where('statut', 'accepted')->whereDate('date_rdv', '>=', today())->where('user_id', $user->id)->count() : null;
+        // For doctor: total unique patients, for patient: confirmed rdvs
+        $totalPatients = $isDoctor ? Appointment::where('doctor_id', $user->id)->distinct('user_id')->count('user_id') : null;
+        $rdvConfirmes = !$isDoctor ? Appointment::where('statut', 'accepted')->where('user_id', $user->id)->count() : null;
+        $rdvProchain = !$isDoctor ? Appointment::where('statut', 'accepted')->whereDate('date_rdv', '>=', today())->where('user_id', $user->id)->count() : null;
 
         // Recent Activity
         $recentActivity = Appointment::with(['patient', 'service'])
-            ->when(!$isMedecin, fn($q) => $q->where('user_id', $user->id))
-            ->when($isMedecin, fn($q) => $q->where('medecin_id', $user->id))
+            ->when(!$isDoctor, fn($q) => $q->where('user_id', $user->id))
+            ->when($isDoctor, fn($q) => $q->where('doctor_id', $user->id))
             ->latest('created_at')
             ->take(5)
             ->get()
@@ -59,14 +59,29 @@ class DashboardApiController extends Controller
                 ];
             });
 
-        // Charts Data (Mocked or Real)
+        // Charts Data
+        $sevenDaysAgo = today()->subDays(6);
+        $chartRawData = Appointment::when(!$isDoctor, fn($q) => $q->where('user_id', $user->id))
+            ->when($isDoctor, fn($q) => $q->where('doctor_id', $user->id))
+            ->whereDate('date_rdv', '>=', $sevenDaysAgo)
+            ->selectRaw("DATE(date_rdv) as date, count(*) as count")
+            ->groupBy('date')
+            ->get()
+            ->pluck('count', 'date');
+
         $chartData = [
-            'months' => ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil'],
-            'appointments' => [12, 19, 15, 25, 22, 30, 28] // Real data would group by month
+            'labels' => [],
+            'values' => []
         ];
 
+        for ($i = 6; $i >= 0; $i--) {
+            $date = today()->subDays($i)->format('Y-m-d');
+            $chartData['labels'][] = \Carbon\Carbon::parse($date)->format('d/m');
+            $chartData['values'][] = $chartRawData[$date] ?? 0;
+        }
+
         return response()->json([
-            'isMedecin' => $isMedecin,
+            'isDoctor' => $isDoctor,
             'stats' => [
                 'total_rdv' => $totalRdv,
                 'rdv_aujourdhui' => $rdvAujourdhui,

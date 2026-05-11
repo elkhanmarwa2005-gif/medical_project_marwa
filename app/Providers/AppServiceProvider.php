@@ -20,9 +20,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         view()->composer('*', function ($view) {
+            static $translations = null;
+            static $lastLocale = null;
+            
             $locale = app()->getLocale();
-            $path = base_path("lang/{$locale}.json");
-            $translations = file_exists($path) ? json_decode(file_get_contents($path), true) : [];
+            
+            if ($translations === null || $lastLocale !== $locale) {
+                $path = base_path("lang/{$locale}.json");
+                $translations = file_exists($path) ? json_decode(file_get_contents($path), true) : [];
+                $lastLocale = $locale;
+            }
+            
             $view->with('jsTranslations', $translations);
         });
     }
