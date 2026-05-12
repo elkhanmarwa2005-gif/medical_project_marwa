@@ -87,7 +87,7 @@
     <div class="flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
         
         <!-- Header -->
-        <header class="h-16 bg-white/80 backdrop-blur-md shadow-sm border-b border-gray-100 flex items-center justify-between px-6 z-10 sticky top-0">
+        <header class="h-16 bg-white/80 backdrop-blur-md shadow-sm border-b border-gray-100 flex items-center justify-between px-6 z-50 sticky top-0">
             
             <div class="flex items-center gap-4">
                 <!-- Mobile menu button -->
@@ -110,27 +110,56 @@
             <div class="flex items-center gap-4">
                 
                 <!-- Notifications Dropdown -->
-                <div x-data="notificationsManager()" x-init="init()" class="relative">
-                    <button @click="showNotifs = !showNotifs; if(showNotifs) markAllAsRead()" class="relative p-2 text-gray-500 hover:text-emerald-600 transition-colors focus:outline-none">
+                <div x-data="notificationsManager()" class="relative">
+                    <button @click.stop="showNotifs = !showNotifs; if(showNotifs) markAllAsRead()" class="relative p-2 text-gray-500 hover:text-emerald-600 transition-colors focus:outline-none">
                         <i class="fa-regular fa-bell text-xl"></i>
                         <span x-show="unreadCount > 0" x-cloak x-text="unreadCount" class="absolute top-0 right-0 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white"></span>
                     </button>
 
                     <div x-show="showNotifs" @click.away="showNotifs = false" x-cloak
-                         class="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 transform transition-all origin-top-right">
-                        <div class="px-4 py-2 border-b border-gray-100 flex justify-between items-center">
-                            <h3 class="font-bold text-gray-800">{{ __('common.notifications') }}</h3>
+                         class="absolute right-0 mt-3 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 py-0 z-[999] transform transition-all origin-top-right overflow-hidden">
+                        <div class="px-5 py-4 border-b border-gray-100 bg-emerald-50/30 flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fa-solid fa-bell text-emerald-600"></i>
+                                {{ __('common.notifications') }}
+                            </h3>
+                            <span x-show="unreadCount > 0" class="bg-emerald-100 text-emerald-700 text-[10px] px-2 py-0.5 rounded-full font-bold" x-text="unreadCount + ' ' + (unreadCount > 1 ? 'neuves' : 'neuve')"></span>
                         </div>
-                        <div class="max-h-80 overflow-y-auto">
-                            <template x-for="notif in notifications" :key="notif.id">
-                                <div class="px-4 py-3 hover:bg-gray-50 border-b border-gray-50 transition-colors" :class="notif.read_at ? 'opacity-60' : ''">
-                                    <p class="text-sm text-gray-800" x-text="notif.data.message"></p>
-                                    <p class="text-xs text-gray-400 mt-1" x-text="notif.created_at"></p>
+                        <div class="max-h-[350px] overflow-y-auto">
+                            <template x-for="notif in notifications.slice(0, 3)" :key="notif.id">
+                                <div @click="window.location.href = '{{ route('appointments.index') }}?id=' + notif.data.appointment_id" 
+                                     class="px-5 py-4 hover:bg-emerald-50/50 border-b border-gray-50 transition-all cursor-pointer group flex gap-4" 
+                                     :class="notif.read_at ? 'opacity-50' : 'bg-white'">
+                                    
+                                    <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center" 
+                                         :class="'bg-' + (notif.data.color || 'gray') + '-100 text-' + (notif.data.color || 'gray') + '-600'">
+                                        <i class="fa-solid" :class="notif.data.icon || 'fa-info-circle'"></i>
+                                    </div>
+
+                                    <div class="flex-1">
+                                        <p class="text-sm font-bold text-gray-900 group-hover:text-emerald-700 transition-colors" x-text="notif.data.title"></p>
+                                        <p class="text-xs text-gray-600 mt-0.5" x-text="notif.data.message"></p>
+                                        <p class="text-[10px] text-gray-400 mt-2 font-medium flex items-center gap-1">
+                                            <i class="fa-regular fa-clock"></i>
+                                            <span x-text="notif.created_at"></span>
+                                        </p>
+                                    </div>
+                                    
+                                    <div x-show="!notif.read_at" class="w-2 h-2 bg-emerald-500 rounded-full mt-2"></div>
                                 </div>
                             </template>
-                            <div x-show="notifications.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm">
-                                {{ __('common.no_notifications') }}
+                            
+                            <div x-show="notifications.length === 0" class="px-5 py-12 text-center flex flex-col items-center gap-3">
+                                <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                                    <i class="fa-regular fa-bell-slash text-2xl"></i>
+                                </div>
+                                <p class="text-gray-500 text-sm font-medium">{{ __('common.no_notifications') }}</p>
                             </div>
+                        </div>
+                        <div class="p-3 bg-gray-50 border-t border-gray-100 text-center">
+                            <a href="{{ route('notifications.index') }}" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors uppercase tracking-wider">
+                                {{ __('notification.view_all') }}
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -186,12 +215,17 @@
     @stack('scripts')
     
     <script>
-        // Set CSRF token for Axios
-        window.axios.defaults.headers.common['X-CSRF-TOKEN'] = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        window.axios.defaults.withCredentials = true;
-
-        document.addEventListener('alpine:init', () => {
-            Alpine.data('notificationsManager', () => ({
+        // Use a more robust way to set axios defaults once it's available
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.axios) {
+                window.axios.defaults.headers.common['X-CSRF-TOKEN'] = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                window.axios.defaults.withCredentials = true;
+            }
+        });
+        
+        // Define the data function globally so Alpine can find it even if registered late
+        window.notificationsManager = function() {
+            return {
                 notifications: [],
                 unreadCount: 0,
                 showNotifs: false,
@@ -204,26 +238,37 @@
 
                 async fetchNotifications() {
                     try {
-                        const response = await axios.get('{{ route("api.notifications.index") }}');
+                        const client = window.axios || axios;
+                        const response = await client.get('{{ route("api.notifications.index") }}');
                         this.notifications = response.data.notifications;
                         this.unreadCount = response.data.unread_count;
                     } catch (e) {
-                        console.error('Erreur notifications');
+                        console.error('Erreur notifications', e);
                     }
                 },
 
                 async markAllAsRead() {
                     if (this.unreadCount === 0) return;
                     try {
-                        await axios.post('{{ route("api.notifications.read-all") }}');
+                        const client = window.axios || axios;
+                        await client.post('{{ route("api.notifications.read-all") }}');
                         this.unreadCount = 0;
                         this.notifications.forEach(n => n.read_at = new Date());
                     } catch (e) {
-                        console.error('Erreur lecture');
+                        console.error('Erreur lecture', e);
                     }
                 }
-            }));
-        });
+            };
+        };
+
+        // Register with Alpine if it's already loaded or wait for it
+        if (window.Alpine) {
+            Alpine.data('notificationsManager', window.notificationsManager);
+        } else {
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('notificationsManager', window.notificationsManager);
+            });
+        }
 
         // SPA-like navigation targeting #main-content
         async function navigate(url) {

@@ -30,7 +30,7 @@
 
     <!-- Filters -->
     <div class="flex gap-2 mb-4 overflow-x-auto pb-2 custom-scrollbar">
-        <template x-for="s in ['all', 'pending', 'accepted', 'rejected', 'completed', 'cancelled_by_patient']">
+        <template x-for="s in ['all', 'pending', 'accepted', 'rejected', 'cancelled_by_patient']">
             <button @click="filterStatus(s === 'all' ? '' : s)"
                     :class="status === (s === 'all' ? '' : s) ? 'bg-gray-800 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'"
                     class="px-4 py-2 rounded-full text-xs font-semibold border border-gray-200 transition-colors whitespace-nowrap">
@@ -86,47 +86,47 @@
                                     <span x-text="rdv.date_formatted"></span>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider"
                                           :class="{
                                               'bg-yellow-100 text-yellow-700': rdv.statut === 'pending',
                                               'bg-green-100 text-green-700': rdv.statut === 'accepted',
                                               'bg-red-100 text-red-700': rdv.statut === 'rejected',
-                                              'bg-gray-100 text-gray-700': rdv.statut === 'cancelled_by_patient',
-                                              'bg-blue-100 text-blue-700': rdv.statut === 'completed'
-                                          }"
-                                          x-text="rdv.statut_label">
-                                    </span>
+                                              'bg-gray-100 text-gray-700': rdv.statut === 'cancelled_by_patient'
+                                          }">
+                                        <i class="fa-solid" :class="{
+                                            'fa-clock': rdv.statut === 'pending',
+                                            'fa-circle-check': rdv.statut === 'accepted',
+                                            'fa-circle-xmark': rdv.statut === 'rejected',
+                                            'fa-ban': rdv.statut === 'cancelled_by_patient'
+                                        }"></i>
+                                        <span x-text="rdv.statut_label"></span>
+                                    </div>
                                 </td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="flex justify-end gap-2">
-                                        <!-- Actions MÃ©decin -->
+                                        <!-- Actions Médecin -->
                                         @if(auth()->user()->isDoctor())
                                             <template x-if="rdv.statut === 'pending'">
-                                                <div class="flex gap-1">
-                                                    <button @click="updateStatus(rdv.id, 'accepted')" class="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors" title="{{ __('appointments.status.accepted') }}">
-                                                        <i class="fa-solid fa-check"></i>
+                                                <div class="flex gap-2">
+                                                    <button @click="updateStatus(rdv.id, 'accepted')" class="h-9 px-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all shadow-sm hover:shadow-md flex items-center gap-2 text-xs font-bold uppercase">
+                                                        <i class="fa-solid fa-check"></i> {{ __('appointments.status.accepted') }}
                                                     </button>
-                                                    <button @click="updateStatus(rdv.id, 'rejected')" class="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors" title="{{ __('appointments.status.rejected') }}">
-                                                        <i class="fa-solid fa-xmark"></i>
+                                                    <button @click="updateStatus(rdv.id, 'rejected')" class="h-9 px-3 bg-white text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-50 transition-all flex items-center gap-2 text-xs font-bold uppercase">
+                                                        <i class="fa-solid fa-xmark"></i> {{ __('appointments.status.rejected') }}
                                                     </button>
                                                 </div>
-                                            </template>
-                                            <template x-if="rdv.statut === 'accepted'">
-                                                <button @click="updateStatus(rdv.id, 'completed')" class="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="{{ __('appointments.status.completed') }}">
-                                                    <i class="fa-solid fa-check-double"></i>
-                                                </button>
                                             </template>
                                         @endif
 
                                         <!-- Actions Patient -->
                                         @if(auth()->user()->isPatient())
                                             <template x-if="['pending', 'accepted'].includes(rdv.statut)">
-                                                <button @click="openCancelModal(rdv)" class="p-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition-colors" title="{{ __('appointments.cancel') }}">
-                                                    <i class="fa-solid fa-ban"></i>
+                                                <button @click="openCancelModal(rdv)" class="h-9 px-3 bg-white text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-all flex items-center gap-2 text-xs font-bold uppercase">
+                                                    <i class="fa-solid fa-ban"></i> {{ __('appointments.cancel') }}
                                                 </button>
                                             </template>
-                                            <template x-if="['accepted', 'completed'].includes(rdv.statut)">
-                                                <button @click="downloadPDF(rdv.id)" class="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="{{ __('documents.download') }} (PDF)">
+                                            <template x-if="rdv.statut === 'accepted'">
+                                                <button @click="downloadPDF(rdv.id)" class="h-9 w-9 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-all flex items-center justify-center shadow-sm" title="PDF">
                                                     <i class="fa-solid fa-file-pdf"></i>
                                                 </button>
                                             </template>
@@ -332,6 +332,7 @@
             showCreateModal: false,
             showCancelModal: false,
             selectedRdvId: null,
+            highlightId: new URLSearchParams(window.location.search).get('id'),
 
             availableDoctors: [],
             loadingDoctors: false,

@@ -64,7 +64,6 @@ class AppointmentApiController extends Controller
                     'accepted' => 'green',
                     'rejected' => 'red',
                     'cancelled_by_patient' => 'gray',
-                    'completed' => 'blue',
                     default => 'gray',
                 }
             ];
@@ -82,61 +81,67 @@ class AppointmentApiController extends Controller
             'motif' => 'required|string|max:255',
         ]);
 
-        $rdv = Appointment::create([
-            'user_id' => $request->user()->id,
-            'service_id' => $request->service_id,
-            'doctor_id' => $request->doctor_id,
-            'date_rdv' => $request->date_rdv,
-            'motif' => $request->motif,
-            'statut' => 'pending',
-        ]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $rdv = Appointment::create([
+                'user_id' => $request->user()->id,
+                'service_id' => $request->service_id,
+                'doctor_id' => $request->doctor_id,
+                'date_rdv' => $request->date_rdv,
+                'motif' => $request->motif,
+                'statut' => 'pending',
+            ]);
 
-        return response()->json([
-            'message' => __('appointments.created_success'),
-            'appointment' => $rdv
-        ], 201);
+            // Notifications
+            $doctor = $rdv->doctor;
+            $doctor->notify(new \App\Notifications\AppointmentCreatedNotification($rdv));
+            
+            // Mail will be sent via Notification if configured, or manually if requested
+            // The notification already has ShouldQueue and toMail.
+            // But if user wants separate Mail class:
+            // \Illuminate\Support\Facades\Mail::to($doctor->email)->send(new \App\Mail\AppointmentCreatedMail($rdv));
+
+            return response()->json([
+                'message' => __('appointments.created_success'),
+                'appointment' => $rdv
+            ], 201);
+        });
     }
 
     public function updateStatus(Request $request, Appointment $appointment)
     {
         $request->validate([
-            'statut' => 'required|in:pending,accepted,rejected,cancelled_by_patient,completed'
+            'statut' => 'required|in:pending,accepted,rejected,cancelled_by_patient'
         ]);
 
         $user = $request->user();
+        $newStatus = $request->statut;
         
-        // Ensure user can update
-        if (!$user->isDoctor() && $appointment->user_id !== $user->id) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
-
+        // Validation des droits
         if ($user->isDoctor() && $appointment->doctor_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-
-        $appointment->update(['statut' => $request->statut]);
-
-        // Envoyer les emails
-        try {
-            if (in_array($request->statut, ['accepted', 'rejected', 'completed'])) {
-                // Notifier le patient
-                \Illuminate\Support\Facades\Mail::to($appointment->patient->email)
-                    ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $request->statut));
-            }
-            
-            if ($request->statut === 'cancelled_by_patient') {
-                // Notifier le médecin
-                \Illuminate\Support\Facades\Mail::to($appointment->doctor->email)
-                    ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $request->statut));
-            }
-        } catch (\Exception $e) {
-            // Log error if needed, but don't crash
+        if ($user->isPatient() && $appointment->user_id !== $user->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        return response()->json([
-            'message' => __('appointments.updated_success'),
-            'statut' => $appointment->statut
-        ]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($appointment, $newStatus) {
+            $oldStatus = $appointment->statut;
+            $appointment->update(['statut' => $newStatus]);
+
+            // Logique de notification par statut
+            if ($newStatus === 'accepted') {
+                $appointment->patient->notify(new \App\Notifications\AppointmentAcceptedNotification($appointment));
+            } elseif ($newStatus === 'rejected') {
+                $appointment->patient->notify(new \App\Notifications\AppointmentRejectedNotification($appointment));
+            } elseif ($newStatus === 'cancelled_by_patient') {
+                $appointment->doctor->notify(new \App\Notifications\AppointmentCancelledNotification($appointment));
+            }
+
+            return response()->json([
+                'message' => __('appointments.updated_success'),
+                'statut' => $appointment->statut
+            ]);
+        });
     }
     public function availableDoctors(Request $request)
     {
@@ -190,7 +195,7 @@ class AppointmentApiController extends Controller
         // 3. Get existing appointments for that doctor on that date
         $existingRdv = Appointment::where('doctor_id', $request->doctor_id)
             ->whereDate('date_rdv', $date->format('Y-m-d'))
-            ->whereIn('statut', ['pending', 'accepted', 'completed'])
+            ->whereIn('statut', ['pending', 'accepted'])
             ->get()
             ->pluck('date_rdv')
             ->map(fn($d) => $d->format('H:i'))

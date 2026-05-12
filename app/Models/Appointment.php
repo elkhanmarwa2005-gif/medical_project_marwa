@@ -56,7 +56,6 @@ class Appointment extends Model
             'pending'   => __('appointments.status.pending'),
             'accepted'  => __('appointments.status.accepted'),
             'rejected'  => __('appointments.status.rejected'),
-            'completed' => __('appointments.status.completed'),
             'cancelled_by_patient' => __('appointments.status.cancelled_by_patient'),
             default     => $this->statut,
         };
@@ -68,7 +67,6 @@ class Appointment extends Model
             'pending'   => 'yellow',
             'accepted'  => 'green',
             'rejected'  => 'red',
-            'completed' => 'blue',
             'cancelled_by_patient' => 'gray',
             default     => 'gray',
         };

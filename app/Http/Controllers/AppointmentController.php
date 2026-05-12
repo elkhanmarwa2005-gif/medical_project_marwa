@@ -52,50 +52,41 @@ class AppointmentController extends Controller
         ]);
     }
 
-    private function notifyStatusChange(Appointment $appointment, $status)
-    {
-        try {
-            if (in_array($status, ['accepted', 'rejected', 'completed'])) {
-                $appointment->patient->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $status));
-            }
-            if ($status === 'cancelled_by_patient') {
-                $appointment->doctor->notify(new \App\Notifications\AppointmentStatusNotification($appointment, $status));
-            }
-            \Illuminate\Support\Facades\Mail::to($appointment->patient->email)
-                ->send(new \App\Mail\AppointmentStatusUpdated($appointment, $status));
-        } catch (\Exception $e) { }
-    }
-
     public function accept(Appointment $appointment)
     {
         if (!auth()->user()->isDoctor() || $appointment->doctor_id !== auth()->id()) abort(403);
-        $appointment->update(['statut' => 'accepted']);
-        $this->notifyStatusChange($appointment, 'accepted');
+        
+        \Illuminate\Support\Facades\DB::transaction(function () use ($appointment) {
+            $appointment->update(['statut' => 'accepted']);
+            $appointment->patient->notify(new \App\Notifications\AppointmentAcceptedNotification($appointment));
+        });
+        
         return response()->json(['success' => true]);
     }
 
     public function reject(Appointment $appointment)
     {
         if (!auth()->user()->isDoctor() || $appointment->doctor_id !== auth()->id()) abort(403);
-        $appointment->update(['statut' => 'rejected']);
-        $this->notifyStatusChange($appointment, 'rejected');
-        return response()->json(['success' => true]);
-    }
-
-    public function complete(Appointment $appointment)
-    {
-        if (!auth()->user()->isDoctor() || $appointment->doctor_id !== auth()->id()) abort(403);
-        $appointment->update(['statut' => 'completed']);
-        $this->notifyStatusChange($appointment, 'completed');
+        
+        \Illuminate\Support\Facades\DB::transaction(function () use ($appointment) {
+            $appointment->update(['statut' => 'rejected']);
+            $appointment->patient->notify(new \App\Notifications\AppointmentRejectedNotification($appointment));
+        });
+        
         return response()->json(['success' => true]);
     }
 
     public function cancel(Appointment $appointment)
     {
-        if (auth()->user()->isDoctor() && $appointment->doctor_id !== auth()->id()) abort(403);
-        if (auth()->user()->isPatient() && $appointment->user_id !== auth()->id()) abort(403);
-        $appointment->update(['statut' => 'cancelled_by_patient']);
-        $this->notifyStatusChange($appointment, 'cancelled_by_patient');
+        $user = auth()->user();
+        if ($user->isDoctor() && $appointment->doctor_id !== $user->id) abort(403);
+        if ($user->isPatient() && $appointment->user_id !== $user->id) abort(403);
+        
+        \Illuminate\Support\Facades\DB::transaction(function () use ($appointment) {
+            $appointment->update(['statut' => 'cancelled_by_patient']);
+            $appointment->doctor->notify(new \App\Notifications\AppointmentCancelledNotification($appointment));
+        });
+
         return response()->json(['success' => true]);
     }
 }

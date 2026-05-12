@@ -25,6 +25,14 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Always store email in lowercase.
+     */
+    public function setEmailAttribute($value)
+    {
+        $this->attributes['email'] = strtolower(trim($value));
+    }
+
     // Relations
     public function appointments()
     {

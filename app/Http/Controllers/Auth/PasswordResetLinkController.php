@@ -32,11 +32,31 @@ class PasswordResetLinkController extends Controller
 
         $email = strtolower(trim($request->email));
 
-        $status = Password::sendResetLink(['email' => $email]);
+        // Deep Debugging: Log the lookup
+        $userFound = \App\Models\User::where('email', $email)->first();
+        \Illuminate\Support\Facades\Log::info('Password Reset Lookup', [
+            'input_email' => $email,
+            'user_found' => $userFound ? 'YES' : 'NO',
+            'user_id' => $userFound->id ?? null,
+            'is_soft_deleted' => $userFound && $userFound->deleted_at ? 'YES' : 'NO'
+        ]);
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        try {
+            $status = Password::sendResetLink(['email' => $email]);
+
+            return $status == Password::RESET_LINK_SENT
+                        ? back()->with('status', __($status))
+                        : back()->withInput($request->only('email'))
+                            ->withErrors(['email' => __($status)]);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('SMTP Failure during Password Reset', [
+                'email' => $email,
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return back()->withInput($request->only('email'))
+                ->withErrors(['email' => __('auth.smtp_error') . ': ' . $e->getMessage()]);
+        }
     }
 }

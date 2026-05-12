@@ -16,7 +16,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         
         <!-- Total Appointments -->
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between z-0">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
                 <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.total_rdv') : __('dashboard.my_rdv') }}</p>
@@ -28,7 +28,7 @@
         </div>
 
         <!-- Today/Pending Appointments -->
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between z-0">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
                 <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.today') : __('dashboard.pending') }}</p>
@@ -40,7 +40,7 @@
         </div>
 
         <!-- Pending/Confirmed -->
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between z-0">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
                 <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.pending') : __('dashboard.confirmed') }}</p>
@@ -52,7 +52,7 @@
         </div>
 
         <!-- Total Patients/Upcoming -->
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between">
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden group min-h-[140px] flex flex-col justify-between z-0">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
             <div class="flex items-center justify-between relative z-10">
                 <p class="text-emerald-50 text-sm font-semibold tracking-wide uppercase">{{ $isDoctor ? __('dashboard.total_patients') : __('dashboard.upcoming') }}</p>

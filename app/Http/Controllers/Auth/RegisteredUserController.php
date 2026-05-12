@@ -31,9 +31,17 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['email' => strtolower(trim($request->email))]);
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => [
+                'required', 
+                'string', 
+                'email', 
+                'max:255', 
+                \Illuminate\Validation\Rule::unique(User::class)->whereNull('deleted_at')
+            ],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'role' => ['required', 'in:patient,doctor'],
             'phone' => ['required', 'string', 'max:20'],

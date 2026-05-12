@@ -16,13 +16,13 @@ Route::get('/', function() {
 Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/notifications', [\App\Http\Controllers\NotificationsController::class, 'index'])->name('notifications.index');
     Route::resource('appointments', AppointmentController::class);
     
     // Doctor specific actions
     Route::middleware('doctor')->group(function() {
         Route::patch('appointments/{appointment}/accept', [AppointmentController::class, 'accept'])->name('appointments.accept');
         Route::patch('appointments/{appointment}/reject', [AppointmentController::class, 'reject'])->name('appointments.reject');
-        Route::patch('appointments/{appointment}/complete', [AppointmentController::class, 'complete'])->name('appointments.complete');
         
         Route::get('/schedule', function() {
             return view('doctor.schedule');
