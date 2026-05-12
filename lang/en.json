@@ -236,5 +236,12 @@
     "notification.appointment_cancelled": "Appointment Cancelled",
     "notification.appointment_cancelled_line": "Patient :patient has cancelled their appointment on :date.",
     "notification.appointment_cancelled_desc": "This slot is now free for other patients.",
-    "notification.view_all": "View all notifications"
+    "notification.view_all": "View all notifications",
+    "services.cardiology": "Cardiology",
+    "services.dental": "Dentistry",
+    "services.pediatrics": "Pediatrics",
+    "services.dermatology": "Dermatology",
+    "services.ophthalmology": "Ophthalmology",
+    "services.radiology": "Radiology",
+    "services.general_medicine": "General Medicine"
 }

@@ -12,12 +12,29 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // --- Services ---
+        $services = [
+            ['nom' => 'Cardiologie',    'nom_key' => 'cardiology',      'icone' => 'fa-heart',          'description' => 'Maladies du cœur et des vaisseaux'],
+            ['nom' => 'Dentaire',       'nom_key' => 'dental',          'icone' => 'fa-tooth',          'description' => 'Soins dentaires et bucco-dentaires'],
+            ['nom' => 'Pédiatrie',      'nom_key' => 'pediatrics',      'icone' => 'fa-baby',           'description' => 'Médecine des enfants'],
+            ['nom' => 'Dermatologie',   'nom_key' => 'dermatology',     'icone' => 'fa-hand-sparkles',  'description' => 'Maladies de la peau'],
+            ['nom' => 'Ophtalmologie',  'nom_key' => 'ophthalmology',    'icone' => 'fa-eye',            'description' => 'Maladies des yeux'],
+            ['nom' => 'Radiologie',     'nom_key' => 'radiology',       'icone' => 'fa-x-ray',          'description' => 'Imagerie médicale'],
+            ['nom' => 'Médecine Générale','nom_key' => 'general_medicine','icone' => 'fa-stethoscope',    'description' => 'Soins de santé généraux'],
+        ];
+
+        $serviceModels = [];
+        foreach ($services as $s) {
+            $serviceModels[$s['nom_key']] = Service::create($s);
+        }
+
         // --- Admin / Médecins ---
         User::create([
             'name'              => 'Dr. Admin',
             'email'             => 'admin@cabinet.com',
             'password'          => Hash::make('password'),
             'role'              => 'doctor',
+            'service_id'        => $serviceModels['general_medicine']->id,
             'specialite'        => 'Médecine Générale',
             'email_verified_at' => now(),
         ]);
@@ -31,24 +48,16 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 3 médecins supplémentaires
-        User::factory()->count(3)->create(['role' => 'doctor']);
+        foreach(['cardiology', 'dental', 'pediatrics'] as $key) {
+            User::factory()->create([
+                'role' => 'doctor',
+                'service_id' => $serviceModels[$key]->id,
+                'specialite' => $services[array_search($key, array_column($services, 'nom_key'))]['nom']
+            ]);
+        }
 
         // 7 patients
         User::factory()->count(7)->create(['role' => 'patient']);
-
-        // --- Services ---
-        $services = [
-            ['nom' => 'Cardiologie',    'icone' => 'fa-heart',          'description' => 'Maladies du cœur et des vaisseaux'],
-            ['nom' => 'Dentaire',       'icone' => 'fa-tooth',          'description' => 'Soins dentaires et bucco-dentaires'],
-            ['nom' => 'Pédiatrie',      'icone' => 'fa-baby',           'description' => 'Médecine des enfants'],
-            ['nom' => 'Dermatologie',   'icone' => 'fa-hand-sparkles',  'description' => 'Maladies de la peau'],
-            ['nom' => 'Ophtalmologie',  'icone' => 'fa-eye',            'description' => 'Maladies des yeux'],
-            ['nom' => 'Radiologie',     'icone' => 'fa-x-ray',          'description' => 'Imagerie médicale'],
-        ];
-
-        foreach ($services as $s) {
-            Service::create($s);
-        }
 
         // --- 20 Rendez-vous ---
         Appointment::factory()->count(20)->create();

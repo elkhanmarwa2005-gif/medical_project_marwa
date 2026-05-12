@@ -206,5 +206,12 @@
     "pdf.slogan": "MediCare - صحتكم أولويتنا.",
     "email.details": "تفاصيل الموعد:",
     "email.view_dashboard": "عرض لوحة التحكم",
-    "email.regards": "مع خالص التحيات"
+    "email.regards": "مع خالص التحيات",
+    "services.cardiology": "طب القلب",
+    "services.dental": "طب الأسنان",
+    "services.pediatrics": "طب الأطفال",
+    "services.dermatology": "طب الأمراض الجلدية",
+    "services.ophthalmology": "طب العيون",
+    "services.radiology": "الأشعة",
+    "services.general_medicine": "الطب العام"
 }

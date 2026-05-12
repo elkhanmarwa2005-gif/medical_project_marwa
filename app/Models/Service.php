@@ -10,7 +10,15 @@ class Service extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['nom', 'description', 'icone', 'actif'];
+    protected $fillable = ['nom', 'nom_key', 'description', 'icone', 'actif'];
+
+    public function getNomAttribute($value)
+    {
+        if ($this->nom_key) {
+            return __("services.{$this->nom_key}");
+        }
+        return $value;
+    }
 
     public function appointments()
     {

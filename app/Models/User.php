@@ -64,4 +64,15 @@ class User extends Authenticatable
     {
         return $this->role === 'patient';
     }
+
+    /**
+     * Localized specialite accessor.
+     */
+    public function getSpecialiteAttribute($value)
+    {
+        if ($this->service_id && $this->service) {
+            return $this->service->nom;
+        }
+        return $value;
+    }
 }

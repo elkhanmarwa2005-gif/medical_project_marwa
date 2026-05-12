@@ -236,5 +236,12 @@
     "notification.appointment_cancelled": "Rendez-vous annulé",
     "notification.appointment_cancelled_line": "Le patient :patient a annulé son rendez-vous du :date.",
     "notification.appointment_cancelled_desc": "Ce créneau est désormais libre pour d'autres patients.",
-    "notification.view_all": "Voir toutes les notifications"
+    "notification.view_all": "Voir toutes les notifications",
+    "services.cardiology": "Cardiologie",
+    "services.dental": "Dentaire",
+    "services.pediatrics": "Pédiatrie",
+    "services.dermatology": "Dermatologie",
+    "services.ophthalmology": "Ophtalmologie",
+    "services.radiology": "Radiologie",
+    "services.general_medicine": "Médecine Générale"
 }
