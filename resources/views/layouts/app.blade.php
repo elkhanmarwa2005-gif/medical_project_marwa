@@ -211,7 +211,16 @@
             &copy; {{ date('Y') }} MediCare. {{ __('nav.rights') }}
         </footer>
     </div>
-    
+
+    @auth
+        @if(auth()->user()->isDoctor())
+            <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+            <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales-all.global.min.js"></script>
+            <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+            @include('partials.schedule-alpine-register')
+        @endif
+    @endauth
+
     @stack('scripts')
     
     <script>
@@ -288,6 +297,7 @@
                         const newScript = document.createElement('script');
                         if (oldScript.src) {
                             newScript.src = oldScript.src;
+                            newScript.async = false;
                         } else {
                             newScript.textContent = oldScript.textContent;
                         }
