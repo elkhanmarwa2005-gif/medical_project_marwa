@@ -1,328 +1,206 @@
-````md
 # 🏥 Medical Platform — Appointment Management System
 
-Une application web complète de gestion de cabinet médical développée avec **Laravel 13**, **PHP 8.3**, **MySQL**, **TailwindCSS**, **Alpine.js**, **Axios**, **ApexCharts**, **FullCalendar**, **SweetAlert2** et **Laravel Queue System**.
+Une application complète de gestion de cabinet médical développée avec **Laravel 13**, **Alpine.js**, **Axios**, **TailwindCSS**, **FullCalendar**, **ApexCharts**, et **SweetAlert2**.
 
-Le système permet une gestion complète et moderne des rendez-vous médicaux entre patients et médecins, avec une architecture orientée API, des interactions temps réel, un calendrier médical dynamique, un système de notifications (in-app + email), ainsi qu’une génération de documents PDF.
+Le système gère des rendez-vous médicaux en temps réel avec **workflow dynamique, disponibilité des médecins, notifications et emails asynchrones**.
 
 ---
 
-# 🚀 GUIDE D’INSTALLATION & LANCEMENT (IMPORTANT POUR LE PROFESSEUR)
+# 🚀 1. LANCEMENT DU PROJET (OBLIGATOIRE POUR LE PROFESSEUR)
 
-## ⚙️ 1. Installation des dépendances backend
+## ⚙️ Installation complète
+
 ```bash
+# 1. Installer les dépendances PHP
 composer install
-````
 
----
-
-## ⚙️ 2. Configuration environnement
-
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-
-Configurer ensuite la base de données dans `.env` :
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=medical_app
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
----
-
-## 🗄️ 3. Initialisation base de données (OBLIGATOIRE)
-
-```bash
-php artisan migrate:fresh --seed
-```
-
-✔ Génère automatiquement :
-
-* utilisateurs (patients + médecins)
-* rendez-vous de test
-* services médicaux
-* disponibilités médecins
-* données dashboard
-
----
-
-## 📦 4. Stockage fichiers
-
-```bash
-php artisan storage:link
-```
-
----
-
-## ⚡ 5. Frontend assets
-
-```bash
+# 2. Installer les dépendances frontend
 npm install
+
+# 3. Copier le fichier .env
+cp .env.example .env
+
+# 4. Générer la clé Laravel
+php artisan key:generate
+
+# 5. Configurer la base de données dans .env puis exécuter :
+php artisan migrate:fresh --seed
+
+# 6. Créer le lien storage (uploads fichiers médicaux)
+php artisan storage:link
+
+# 7. Compiler les assets frontend
 npm run build
-```
 
-(Mode dev : `npm run dev`)
-
----
-
-## 🌐 6. Lancement serveur Laravel
-
-```bash
+# 8. Lancer le serveur Laravel
 php artisan serve
-```
 
-URL :
-
-```
-http://127.0.0.1:8000
-```
-
----
-
-## 📧 7. SYSTÈME EMAIL (CRITIQUE)
-
-```bash
+# 9. ⚠️ IMPORTANT : lancer le worker des emails
 php artisan queue:work
-```
 
-⚠️ IMPORTANT :
+⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️ Le projet fonctionne sans queue worker, MAIS les emails ne seront pas envoyés.
 
-* Cette commande doit rester ouverte pendant les tests
-* Les emails sont envoyés via Laravel Queue (asynchrone)
-* Sans elle : notifications email NON envoyées
-* L’application reste fonctionnelle (notifications in-app actives)
 
----
+👤 2. COMPTES DE DÉMONSTRATION (TESTS)
+🔐 Comptes disponibles
+Rôle	Email	Mot de passe
+Patient	patient.demo.medical@gmail.com
+	password
+Médecin	doctor.demo.medical@gmail.com
+	password
 
-# 👤 COMPTES DE DÉMO (SEEDERS)
+Ces comptes sont générés via les seeders et utilisés uniquement pour démonstration.
 
-| Rôle    | Email                                                                   | Mot de passe |
-| ------- | ----------------------------------------------------------------------- | ------------ |
-| Patient | [patient.demo.medical@gmail.com](mailto:patient.demo.medical@gmail.com) | password     |
-| Médecin | [doctor.demo.medical@gmail.com](mailto:doctor.demo.medical@gmail.com)   | password     |
+🧠 3. FONCTIONNALITÉS PRINCIPALES
+🩺 Gestion des rendez-vous
+Création de rendez-vous par patient
+Validation / rejet par médecin
+Annulation par patient ou médecin
+Statuts dynamiques (pending, accepted, rejected, cancelled)
+📅 Calendrier médecin
+Interface FullCalendar
+Visualisation des rendez-vous
+Gestion des disponibilités hebdomadaires
+Mise à jour en temps réel
+🔔 Notifications
+Notifications internes (cloche)
+Emails automatiques pour chaque changement de statut
+Système asynchrone via Laravel Queue
+📄 Documents médicaux
+Upload de fichiers (ordonnances, analyses)
+Téléchargement sécurisé
+📊 Dashboard
+Statistiques dynamiques selon rôle
+Graphiques (ApexCharts)
+🔄 4. WORKFLOW COMPLET D’UN RENDEZ-VOUS (IMPORTANT)
+👨‍⚕️ Étape 1 — Création par le patient
 
----
+Le patient ouvre un modal de réservation :
 
-# ⚠️ NOTES IMPORTANTES POUR LE PROFESSEUR
+Champs du formulaire :
+Service médical
+Médecin (liste dynamique)
+Date du rendez-vous
+Heure disponible
+Motif
+🔗 Logique dynamique (TRÈS IMPORTANT)
+1. Sélection du service
 
-* Le projet doit être initialisé avec `migrate:fresh --seed`
-* Les emails peuvent être testés en mode log (`MAIL_MAILER=log`)
-* Le système repose sur Laravel Queue pour les notifications email
-* Le frontend est hybride (Blade + Alpine.js + Axios)
-* Aucun framework SPA (React/Vue) n’est utilisé
+➡️ Le système filtre automatiquement les médecins :
 
----
+uniquement les médecins appartenant à ce service
+uniquement les médecins disponibles ce jour-là
+2. Sélection de la date
 
-# 🏥 FONCTIONNALITÉS PRINCIPALES
+➡️ Appel API vers la disponibilité médecin :
 
-## 📅 Gestion des rendez-vous
+vérifie les horaires du médecin (schedule page)
+exclut les jours non disponibles
+3. Sélection du médecin
 
-* Création de rendez-vous par les patients
-* Choix médecin + service + créneau horaire
-* Statuts :
+➡️ Le système affiche uniquement :
 
-  * PENDING 🟡
-  * ACCEPTED 🟢
-  * REJECTED 🔴
-  * CANCELLED ⚫
-* Mise à jour instantanée via Axios (sans reload)
+médecins du service choisi
+médecins disponibles à la date sélectionnée
+4. Chargement des horaires
 
----
+➡️ Le système affiche uniquement :
 
-## 👨‍⚕️ Interface médecin
+les créneaux libres (sans rendez-vous existants)
+base sur FullCalendar + backend API
+🧾 Étape 2 — Création du rendez-vous
 
-* Dashboard médecin
-* Gestion des rendez-vous
-* Acceptation / rejet en 1 clic
-* Gestion des disponibilités
+Une fois validé :
 
----
+statut = PENDING
+notification envoyée au médecin
+email envoyé via queue
+👨‍⚕️ Étape 3 — Traitement par le médecin
 
-## 📅 Planning médical (FullCalendar)
+Le médecin peut :
 
-* Calendrier interactif
-* Vue des rendez-vous confirmés
-* Gestion des disponibilités hebdomadaires
-* Synchronisation API temps réel
+✔ accepter → ACCEPTED
+❌ refuser → REJECTED
 
----
+Chaque action :
 
-## 📊 Dashboard analytics
+met à jour le calendrier
+déclenche notification
+déclenche email
+❌ Étape 4 — Annulation
+patient ou médecin peut annuler
+statut = CANCELLED
+notification automatique envoyée
+📧 5. SYSTÈME EMAILS & QUEUE
+Configuration
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your@email.com
+MAIL_PASSWORD=your_password
+MAIL_ENCRYPTION=tls
+⚠️ IMPORTANT
+Tous les emails sont envoyés via queue Laravel
+Nécessite :
+php artisan queue:work
 
-* KPI dynamiques par rôle
-* Graphiques ApexCharts
-* Statistiques des 7 derniers jours
-* Données chargées via API Laravel
+Sinon :
 
----
+UI fonctionne normalement
+emails NON envoyés
+📅 6. SYSTÈME DE DISPONIBILITÉ (SCHEDULE MÉDECIN)
 
-## 🔔 Système de notifications
+Chaque médecin possède :
 
-* Notifications internes (cloche UI)
-* Notifications email (queue Laravel)
-* Historique :
+jours de disponibilité
+horaires définis
+exceptions (jours sans travail)
 
-  * création
-  * acceptation
-  * rejet
-  * annulation
+Le calendrier :
 
----
-
-## 📄 Génération PDF
-
-* Téléchargement de confirmation rendez-vous
-* Accessible uniquement pour rendez-vous ACCEPTÉS
-* Généré via DOMPDF
-
----
-
-## 📁 Upload documents médicaux
-
-* Upload de fichiers médicaux
-* Stockage sécurisé Laravel Storage
-* Accès utilisateur protégé
-
----
-
-## 🌍 INTERNATIONALISATION (i18n)
-
-* Français 🇫🇷 (par défaut)
-* Anglais 🇬🇧
-* Arabe 🇸🇦 (RTL)
-* Switch dynamique via interface
-
----
-
-# ⚡ WORKFLOW RENDEZ-VOUS
-
-```
-Patient crée rendez-vous
-        ↓
-PENDING 🟡
-        ↓
-Médecin décide :
-   ├── ACCEPTED 🟢 → email + notification
-   └── REJECTED 🔴 → email + notification
-        ↓
-CANCELLED ⚫ (optionnel)
-```
-
----
-
-# 📡 API ENDPOINTS
-
-## GET rendez-vous
-
-```
-GET /api/appointments
-```
-
-## POST rendez-vous
-
-```
-POST /api/appointments
-```
-
-### Exemple JSON
-
-```json
-{
-  "service_id": 1,
-  "medecin_id": 2,
-  "date_rdv": "2026-05-15T10:00",
-  "motif": "Consultation générale"
-}
-```
-
----
-
-# 🛠️ STACK TECHNIQUE
-
-* Laravel 13 (Backend MVC)
-* Blade (templating)
-* Alpine.js (réactivité UI)
-* Axios (AJAX requests)
-* TailwindCSS (UI)
-* FullCalendar (planning)
-* ApexCharts (dashboard)
-* Laravel Queue (emails async)
-* DOMPDF (PDF generation)
-* MySQL (database)
-
----
-
-# ⚙️ ARCHITECTURE
-
-* Architecture MVC Laravel
-* API REST interne
-* Frontend hybride Blade + Alpine
-* SPA-like interactions sans framework lourd
-* Communication AJAX via Axios
-* Système de queue pour tâches asynchrones
-
----
-
-# 📁 STRUCTURE DU PROJET
-
-```
+affiche uniquement les créneaux valides
+bloque automatiquement les heures déjà réservées
+📁 7. ARCHITECTURE
 app/
- ├── Http/
- │   ├── Controllers/
- │   │   ├── Api/
- │   │   ├── AppointmentController.php
- │   │   ├── DashboardController.php
- ├── Models/
- ├── Notifications/
+├── Http/Controllers/Api/
+│   ├── AppointmentApiController.php
+│   ├── DoctorApiController.php
+│   ├── DashboardApiController.php
+│   └── NotificationApiController.php
+├── Models/
+└── Notifications/
 
-resources/
- ├── views/
- │   ├── dashboard.blade.php
- │   ├── appointments/
- │   ├── doctor/schedule.blade.php
+resources/views/
+├── doctor/schedule.blade.php
+├── appointments/index.blade.php
+├── dashboard.blade.php
 
 lang/
- ├── fr.json
- ├── en.json
- ├── ar.json
+├── fr.json
+├── en.json
+└── ar.json
+🛠️ 8. STACK TECHNIQUE
+Laravel 13
+PHP 8.3
+MySQL
+Alpine.js
+Axios
+TailwindCSS
+FullCalendar
+ApexCharts
+SweetAlert2
+Laravel Queue
+DOMPDF
+⚠️ 9. NOTES IMPORTANTES POUR LE PROFESSEUR
+Toujours exécuter php artisan queue:work pour les emails
+Les données sont générées via seeders
+Le système est entièrement fonctionnel en SPA-like (sans framework frontend lourd)
+Toutes les interactions sont dynamiques via Axios
+✅ 10. OBJECTIF DU PROJET
 
-routes/
- ├── web.php
- ├── api.php
- ├── auth.php
-```
+Créer une plateforme médicale complète permettant :
 
----
-
-# 🧪 SCÉNARIOS DE TEST
-
-1. Connexion patient / médecin
-2. Création rendez-vous
-3. Acceptation / rejet médecin
-4. Notifications in-app + email
-5. Calendrier médecin
-6. Génération PDF
-7. Upload documents
-
----
-
-# 📌 CONCLUSION
-
-Ce projet est une plateforme complète de gestion de cabinet médical incluant :
-
-* gestion avancée des rendez-vous
-* communication temps réel
-* notifications email asynchrones
-* calendrier médical interactif
-* dashboard analytique
-* API REST
-* architecture Laravel moderne et scalable
-
----
-
+gestion intelligente des rendez-vous
+synchronisation médecin/patient
+optimisation des disponibilités
+communication automatique (notifications + emails)
